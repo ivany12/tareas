@@ -26,7 +26,7 @@ const dObj=s=>new Date(s+'T12:00:00');
 const addDays=(s,n)=>{const d=dObj(s);d.setDate(d.getDate()+n);return ymd(d)};
 const hhmm=t=>{const d=new Date(t);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
 
-const S={db:null,dl:null,as:null,cfg:null,cfgLoaded:false,cfgErr:'',date:opDate(),runs:{},att:{},recs:{},sync:'cache',q:[],retrying:false,view:'hoy',turno:'all',unlocked:false,modal:null,stats:null,rev:null,range:30,sort:{k:'n',d:-1},statsTab:'tareas',adminTab:'tareas',dbNull:false,gate:'loading',email:'',isOwner:false,localDoc:null,started:false,me:null,cur:null,fails:{},clk:'local',camCtx:null};
+const S={db:null,dl:null,as:null,cfg:null,cfgLoaded:false,cfgErr:'',date:opDate(),runs:{},att:{},recs:{},mermas:{},sync:'cache',q:[],retrying:false,view:'hoy',turno:'all',unlocked:false,modal:null,stats:null,rev:null,range:30,sort:{k:'n',d:-1},statsTab:'tareas',adminTab:'tareas',dbNull:false,gate:'loading',email:'',isOwner:false,localDoc:null,started:false,me:null,cur:null,fails:{},clk:'local',camCtx:null};
 
 async function calib(){
   try{
@@ -81,7 +81,7 @@ function put(grp,id,patch,base){
 const patchRun=(id,patch,base)=>put('runs',id,patch,base);
 function logEv(k,data){const id=T()+'_'+Math.random().toString(36).slice(2,6);enqueue({date:opDate(),grp:'ev',id,patch:Object.assign({t:T(),k,e:(S.me&&S.me.id)||''},stamp(),data||{})})}
 function overlay(d){
-  const out={runs:Object.assign({},d&&d.runs),att:Object.assign({},d&&d.att),recs:Object.assign({},d&&d.recs)};
+  const out={runs:Object.assign({},d&&d.runs),att:Object.assign({},d&&d.att),recs:Object.assign({},d&&d.recs),mermas:Object.assign({},d&&d.mermas)};
   for(const op of S.q){if(op.date!==S.date)continue;const g=op.grp||'runs';if(!out[g])continue;const id=op.id||op.taskId;out[g][id]=Object.assign({},out[g][id]||{},op.patch)}
   return out;
 }
@@ -91,10 +91,10 @@ let unsubDay=null;
 function rollover(){if(S.db&&S.date!==opDate()){S.date=opDate();subDay();render()}}
 function subDay(){
   if(unsubDay){unsubDay();unsubDay=null}
-  S.runs={};S.att={};S.recs={};S.sync='cache';
+  S.runs={};S.att={};S.recs={};S.mermas={};S.sync='cache';
   unsubDay=S.db.doc('days/'+S.date).onSnapshot(snap=>{
     const d=snap.exists?snap.data():null;const o=overlay(d);
-    S.runs=o.runs;S.att=o.att;S.recs=o.recs;
+    S.runs=o.runs;S.att=o.att;S.recs=o.recs;S.mermas=o.mermas;
     S.sync=snap.metadata.fromCache?'cache':'ok';
     render();
   },e=>{S.sync='error';render()});
@@ -348,8 +348,39 @@ function mExtra(m){
   ${others.length?`<div class="tiles" style="grid-template-columns:repeat(auto-fill,minmax(230px,1fr))">${others.map(t=>`<button class="tile" data-act="extrapick" data-id="${esc(t.id)}" style="min-height:90px;font-size:16px;text-align:center">${esc(t.name)}<small>${esc(((S.cfg.turnos||[]).find(x=>x.id===t.turno)||{}).nombre||'')} · se hace: ${dl(t)}</small></button>`).join('')}</div>`:'<p class="note">No hay otras tareas para sumar hoy.</p>'}
   <button class="btn ghost sm" data-act="mclose">CANCELAR</button></div>`;
 }
+function turnoStats(){
+  const me=S.me.id;
+  const done=Object.values(S.runs).filter(r=>r.empId===me&&r.status==='hecha'&&r.rev!=='anulada');
+  const omit=Object.values(S.runs).filter(r=>r.empId===me&&r.status==='omitida');
+  const recs=Object.values(S.recs).filter(r=>r.empId===me&&r.rev!=='anulada');
+  const real=done.reduce((s,r)=>s+elapsed(r)/60000,0),est=done.reduce((s,r)=>s+(r.est||0),0);
+  const pend=dayItems().filter(i=>stOf(i)==='pendiente').length;
+  return {done,omit,recs,real,est,pend};
+}
+function verdict(s){
+  const pick=l=>l[(Math.round(s.real)+s.done.length)%l.length];
+  const R=fmtDur(s.real),E=fmtDur(s.est);
+  if(!s.done.length)return {c:'neu',t:'Hoy no cerraste ninguna tarea',x:'Quedó registrada tu presencia y nada más. Si hubo un motivo, que lo sepa Ivan.'};
+  const k=s.est>0?s.real/s.est:1;
+  if(s.est<=0)return {c:'neu',t:'Turno registrado',x:'Hiciste '+s.done.length+' tarea'+(s.done.length>1?'s':'')+'. Sin tiempos de referencia no hay veredicto.'};
+  if(k<=0.9)return {c:'ok',t:'¡Muy bien!',x:pick(['Hiciste '+R+' de trabajo contra '+E+' estimados. Volaste. Si es real, tenés ascenso; si no, igual gracias.','Más rápido que lo estimado ('+R+' vs '+E+'). Ivan se acuerda de estas cosas.'])};
+  if(k<=1.15)return {c:'ok',t:'Cumpliste',x:pick(['Justo en los tiempos ('+R+' vs '+E+'). Aburrido y perfecto. Mañana lo mismo.','Dentro de lo esperado ('+R+' vs '+E+'). Sin aplausos, pero sin reproches.'])};
+  if(k<=1.4)return {c:'warn',t:'Estuviste un poco lento',x:pick(['Tardaste '+R+' para algo estimado en '+E+'. Pasa, pero se nota. Mañana más rápido.','Se te hizo largo: '+R+' contra '+E+'. El tomate no se corta con la mirada.'])};
+  return {c:'bad',t:'Estuviste lento. Muy lento.',x:pick(['Tardaste '+R+' para un trabajo de '+E+'. Ivan va a mirar este número y no se va a reír.','Esto fue una tortuga con cuchillo: '+R+' contra '+E+'. Mañana sin excusas.'])};
+}
 function mOut(m){
-  return `<div class="sheet"><h2>TERMINÁS TU TURNO</h2><p class="q">Se marca tu egreso a las ${hhmm(T())}. Para volver a entrar tenés que poner tu PIN otra vez.</p><div class="row"><button class="btn ghost" data-act="mclose">TODAVÍA NO</button><button class="btn" data-act="outok">SÍ, ME VOY</button></div></div>`;
+  const st=m.step||'waste';
+  if(st==='waste')return `<div class="sheet"><h2>ANTES DE IRTE</h2><p class="q">¿Tuviste que tirar algo hoy? ¿Algún desperdicio?</p><div class="row"><button class="btn ghost" data-act="outyes">SÍ, TIRÉ ALGO</button><button class="btn" data-act="outno">NO, NADA</button></div><button class="linkb" data-act="mclose">Todavía no me voy</button></div>`;
+  if(st==='txt')return `<div class="sheet"><h2>¿QUÉ TIRASTE?</h2><p class="q">Escribí qué fue, cuánto y por qué. Queda registrado a tu nombre.</p><textarea id="waste" rows="4" placeholder="Ej: 2 kg de tomate pasado, venía blando de la verdulería" style="width:100%;font-size:20px">${esc(m.txt||'')}</textarea>${m.err?`<p class="note" style="color:var(--bad)">${esc(m.err)}</p>`:''}<div class="row"><button class="btn ghost" data-act="outback">VOLVER</button><button class="btn" data-act="outtxt">GUARDAR Y SEGUIR</button></div></div>`;
+  const s=turnoStats(),v=verdict(s),a0=att0(S.me.id);
+  const rows=s.done.map(r=>`<div class="sumrow"><span class="ck">✓</span><b>${esc(r.name)}</b><small>${fmtDur(elapsed(r)/60000)}${r.est?' · est. '+r.est+' min':''}</small></div>`).join('')
+    +s.omit.map(r=>`<div class="sumrow no"><span class="ck">✗</span><b>${esc(r.name)}</b><small>omitida · ${esc(r.skipReason||'')}</small></div>`).join('')
+    +(s.recs.length?`<div class="sumrow"><span class="ck">✓</span><b>Recepciones de mercadería</b><small>${s.recs.length}</small></div>`:'');
+  return `<div class="sheet"><h2>TU TURNO, ${esc(S.me.name.toUpperCase())}</h2><p class="note">${a0?hhmm(a0.i)+' → '+hhmm(T())+' · ':''}${s.done.length} tarea${s.done.length===1?'':'s'} hecha${s.done.length===1?'':'s'}${s.pend?' · quedan '+s.pend+' sin hacer en el día':''}</p>
+  <div class="sumlist">${rows||'<p class="note">Sin tareas registradas.</p>'}</div>
+  <div class="verdict ${v.c}"><div class="vt">${esc(v.t)}</div><p>${esc(v.x)}</p></div>
+  <p class="q" style="margin-top:6px">Se marca tu egreso a las ${hhmm(T())}. Para volver a entrar tenés que poner tu PIN otra vez.</p>
+  <div class="row"><button class="btn ghost" data-act="mclose">TODAVÍA NO</button><button class="btn" data-act="outok">SÍ, ME VOY</button></div></div>`;
 }
 function mPhoto(m){return `<div class="sheet wide"><img data-ph="${esc(m.id)}" alt="" style="width:100%;border-radius:14px"><button class="btn" data-act="mclose">CERRAR</button></div>`}
 function mPin(m){
@@ -501,7 +532,14 @@ document.addEventListener('click',async ev=>{
       }
       break}
     case 'swap':S.me=null;S.cur=null;render();break;
-    case 'out':{if(myActive()){toast('Tenés una tarea en curso. Terminala antes de irte.');S.cur=myActive().taskId;render();break}openModal({type:'out'});break}
+    case 'out':{if(myActive()){toast('Tenés una tarea en curso. Terminala antes de irte.');S.cur=myActive().taskId;render();break}openModal({type:'out',step:'waste'});break}
+    case 'outyes':m.step='txt';renderModal();break;
+    case 'outno':m.step='sum';renderModal();break;
+    case 'outback':m.step='waste';renderModal();break;
+    case 'outtxt':{const tx=($('#waste').value||'').trim();m.txt=tx;if(tx.length<8){m.err='Contá un poco más: qué, cuánto y por qué.';renderModal();break}
+      const id='m'+T().toString(36)+Math.random().toString(36).slice(2,5);
+      put('mermas',id,Object.assign({id,empId:S.me.id,empName:S.me.name,txt:tx,at:T(),rev:''},stamp()));logEv('merma',{id});
+      toast('Desperdicio registrado');m.step='sum';m.err='';renderModal();break}
     case 'outok':closeModal();doLogout();break;
     case 'home':S.cur=null;render();break;
     case 'open':S.cur=d.id;render();break;
@@ -752,8 +790,9 @@ async function loadRev(silent){
   try{
     const from=addDays(opDate(),-14);
     const snap=await S.db.collection('days').where('date','>=',from).limit(100).get();
-    const runs=[],recs=[];
+    const runs=[],recs=[],mermas=[];
     snap.docs.forEach(ds=>{const d=ds.data();if(!d||!d.date)return;
+      for(const [id,r] of Object.entries(d.mermas||{}))mermas.push(Object.assign({},r,{date:d.date,id:r.id||id}));
       for(const [id,r] of Object.entries(d.runs||{}))runs.push(Object.assign({},r,{date:d.date,id,taskId:r.taskId||id}));
       for(const [id,r] of Object.entries(d.recs||{}))recs.push(Object.assign({},r,{date:d.date,id:r.id||id}));
     });
@@ -769,7 +808,7 @@ async function loadRev(silent){
     items.sort((a,b)=>b.at-a.at);
     const pool=runs.filter(r=>r.status==='hecha'&&!r.rev&&!(r.flags||[]).length);
     const random=pool.sort(()=>Math.random()-0.5).slice(0,4).map(r=>({grp:'runs',date:r.date,id:r.id,r,fl:[],at:r.endedAt||0}));
-    S.rev={items,random};
+    mermas.sort((x,y)=>(y.at||0)-(x.at||0));S.rev={items,random,mermas};
   }catch(e){S.rev={err:e&&e.code||'error',items:[]}}
   render();
 }
@@ -784,7 +823,8 @@ function viewRev(){
   const v=S.rev;
   if(!v||v.loading)return `<main><div class="empty">Cargando…</div></main>`;
   if(v.err)return `<main><div class="empty">No pude leer los datos (${esc(v.err)}).</div></main>`;
-  return `<main style="padding-bottom:50px"><div class="sec">PARA REVISAR · ÚLTIMOS 14 DÍAS</div>${v.items.length?v.items.map(revCard).join(''):'<div class="empty">No hay nada marcado para revisar. Todo cerró bien.</div>'}
+  const mm=(v.mermas||[]).length?`<div class="sec">DESPERDICIO REPORTADO · ÚLTIMOS 14 DÍAS</div>${v.mermas.map(x=>`<div class="panel rv"><b>${esc(x.empName||'')}</b> · ${esc(x.date)} ${x.at?hhmm(x.at):''}<p class="note" style="margin-top:6px;font-size:17px;color:var(--ink)">${esc(x.txt||'')}</p></div>`).join('')}`:'';
+  return `<main style="padding-bottom:50px">${mm}<div class="sec">PARA REVISAR · ÚLTIMOS 14 DÍAS</div>${v.items.length?v.items.map(revCard).join(''):'<div class="empty">No hay nada marcado para revisar. Todo cerró bien.</div>'}
   ${v.random&&v.random.length?`<div class="sec">CONTROL AL AZAR</div><p class="note" style="margin-bottom:10px">Tareas que no dispararon ninguna alerta. Fijate si lo que cargaron (cantidades y tiempos) tiene sentido.</p>${v.random.map(revCard).join('')}`:''}</main>`;
 }
 

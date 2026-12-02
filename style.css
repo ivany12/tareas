@@ -218,3 +218,15 @@ body{background-color:#000;background-image:radial-gradient(#181818 1.4px,transp
 .chkb{display:flex;gap:16px;align-items:center;text-align:left;padding:18px;background:var(--s2);border:3px solid #3a3a3a;border-radius:14px;font-size:22px;font-weight:700;box-shadow:4px 4px 0 #1c1c1c}
 .chkb .bx{flex:none;width:44px;height:44px;border-radius:10px;border:3px solid #777;display:grid;place-items:center;font-size:30px;color:#000;background:transparent}
 .chkb.on{border-color:var(--ok);background:#0f2a1a}.chkb.on .bx{background:var(--ok);border-color:var(--ok)}
+/* resumen de turno */
+.sumlist{display:grid;gap:8px;margin:6px 0 12px;max-height:34vh;overflow:auto}
+.sumrow{display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:center;background:var(--s2);border:2px solid #2d2d2d;border-radius:12px;padding:10px 12px}
+.sumrow .ck{color:var(--ok);font-size:22px;font-weight:900}.sumrow.no .ck{color:var(--bad)}
+.sumrow small{color:var(--mut);white-space:nowrap}
+.verdict{border:3px solid #000;border-radius:14px;padding:14px 16px;box-shadow:5px 5px 0 #000;transform:rotate(-.4deg)}
+.verdict .vt{font-family:var(--hv);font-size:28px;letter-spacing:.02em}
+.verdict p{margin-top:4px;font-size:18px}
+.verdict.ok{background:#16351f;border-color:var(--ok)}.verdict.ok .vt{color:var(--ok)}
+.verdict.warn{background:#3a2a0c;border-color:var(--warn)}.verdict.warn .vt{color:var(--warn)}
+.verdict.bad{background:#3a1410;border-color:var(--bad)}.verdict.bad .vt{color:var(--bad)}
+.verdict.neu{background:var(--s2);border-color:#555}
