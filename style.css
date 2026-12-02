@@ -230,3 +230,8 @@ body{background-color:#000;background-image:radial-gradient(#181818 1.4px,transp
 .verdict.warn{background:#3a2a0c;border-color:var(--warn)}.verdict.warn .vt{color:var(--warn)}
 .verdict.bad{background:#3a1410;border-color:var(--bad)}.verdict.bad .vt{color:var(--bad)}
 .verdict.neu{background:var(--s2);border-color:#555}
+/* modo guía: pasos como descripción */
+.guia{background:var(--s1);border:3px solid #333;border-radius:16px;padding:16px 18px;display:grid;gap:12px;box-shadow:5px 5px 0 #1c1c1c}
+.guia .gl{font-family:var(--hv);letter-spacing:.14em;color:var(--y);font-size:15px}
+.guia .gi{display:grid;grid-template-columns:40px 1fr;gap:12px;align-items:center;font-size:22px;font-weight:600}
+.guia .n{width:36px;height:36px;border-radius:50%;background:var(--y);color:#000;display:grid;place-items:center;font-family:var(--hv);font-size:20px}

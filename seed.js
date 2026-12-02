@@ -1,6 +1,6 @@
 // Configuración inicial: la carga el dueño una sola vez ("Crear Shivo's Tareas"). Después todo se edita desde Ajustes.
 window.TAREAS_SEED = {
- "v": 3,
+ "v": 4,
  "local": "SHIVO'S",
  "turnos": [
   {
@@ -84,27 +84,27 @@ window.TAREAS_SEED = {
    "turno": "manana",
    "station": "Cocina",
    "est": 30,
-   "unit": "kg",
+   "unit": "",
    "order": 10,
    "days": [
     2,
-    3,
-    4,
     5
    ],
    "active": true,
    "steps": [
     "Lavar los tomates",
-    "Cortar los tomates",
-    "Envasar al vacío"
+    "Cortarlos",
+    "Envasar al vacío (aprox. 2 tomates por bolsa)"
    ],
    "photo": "",
-   "inLabel": "¿Cuántos kg de tomate vas a lavar y cortar? (pesados antes de lavar)",
-   "inUnit": "",
-   "yMin": 0.6,
-   "yMax": 1.0,
+   "inLabel": "¿Cuántos tomates vas a cortar?",
+   "inUnit": "u",
+   "yMin": 0,
+   "yMax": 0,
    "outKg": 0,
-   "max": 60
+   "max": 40,
+   "stepsMode": "guia",
+   "minQty": 0
   },
   {
    "id": "p_cebbrun",
@@ -112,27 +112,27 @@ window.TAREAS_SEED = {
    "turno": "manana",
    "station": "Cocina",
    "est": 40,
-   "unit": "kg",
+   "unit": "",
    "order": 20,
    "days": [
     2,
-    3,
-    4,
     5
    ],
    "active": true,
    "steps": [
     "Lavar las cebollas",
-    "Cortar en brunoise",
+    "Cortarlas en brunoise",
     "Envasar al vacío"
    ],
    "photo": "",
-   "inLabel": "¿Cuántos kg de cebolla vas a cortar? (pesados antes de pelar)",
-   "inUnit": "",
-   "yMin": 0.6,
-   "yMax": 1.0,
+   "inLabel": "¿Cuántas cebollas vas a cortar?",
+   "inUnit": "u",
+   "yMin": 0,
+   "yMax": 0,
    "outKg": 0,
-   "max": 60
+   "max": 60,
+   "stepsMode": "guia",
+   "minQty": 0
   },
   {
    "id": "p_cebcar",
@@ -140,10 +140,9 @@ window.TAREAS_SEED = {
    "turno": "manana",
    "station": "Cocina",
    "est": 25,
-   "unit": "kg",
+   "unit": "",
    "order": 30,
    "days": [
-    2,
     3,
     4,
     5
@@ -153,15 +152,17 @@ window.TAREAS_SEED = {
     "Cortar las cebollas a la mitad",
     "Lavarlas",
     "Pasarlas a la batea",
-    "Enfilmar la batea (lista para caramelizar en el turno)"
+    "Enfilmar la batea, lista para caramelizar en el turno"
    ],
    "photo": "",
-   "inLabel": "¿Cuántos kg de cebolla vas a cortar? (medio bolsón)",
-   "inUnit": "",
-   "yMin": 0.6,
-   "yMax": 1.0,
+   "inLabel": "¿Cuántas cebollas vas a cortar? (mínimo esperado: 15)",
+   "inUnit": "u",
+   "yMin": 0,
+   "yMax": 0,
    "outKg": 0,
-   "max": 40
+   "max": 60,
+   "stepsMode": "guia",
+   "minQty": 15
   },
   {
    "id": "p_alioli",
@@ -169,11 +170,10 @@ window.TAREAS_SEED = {
    "turno": "manana",
    "station": "Cocina",
    "est": 25,
-   "unit": "u",
+   "unit": "",
    "order": 40,
    "days": [
     2,
-    3,
     4,
     5
    ],
@@ -183,15 +183,17 @@ window.TAREAS_SEED = {
     "Llenar las mamaderas"
    ],
    "photo": "",
-   "inLabel": "",
-   "inUnit": "",
+   "inLabel": "¿Cuántas mamaderas de alioli vas a hacer?",
+   "inUnit": "u",
    "yMin": 0,
    "yMax": 0,
    "outKg": 0,
-   "max": 80,
+   "max": 4,
    "confirms": [
     "¿Rotulaste las mamaderas?"
-   ]
+   ],
+   "stepsMode": "tildar",
+   "minQty": 0
   },
   {
    "id": "p_salshivos",
@@ -199,12 +201,10 @@ window.TAREAS_SEED = {
    "turno": "manana",
    "station": "Cocina",
    "est": 25,
-   "unit": "u",
+   "unit": "",
    "order": 50,
    "days": [
-    2,
     3,
-    4,
     5
    ],
    "active": true,
@@ -213,20 +213,22 @@ window.TAREAS_SEED = {
     "Llenar las mamaderas"
    ],
    "photo": "",
-   "inLabel": "",
-   "inUnit": "",
+   "inLabel": "¿Cuántas mamaderas de salsa Shivo's vas a hacer?",
+   "inUnit": "u",
    "yMin": 0,
    "yMax": 0,
    "outKg": 0,
-   "max": 80
+   "max": 4,
+   "stepsMode": "tildar",
+   "minQty": 0
   },
   {
    "id": "p_lechuga",
    "name": "Cortar y lavar lechuga",
    "turno": "manana",
    "station": "Cocina",
-   "est": 30,
-   "unit": "kg",
+   "est": 45,
+   "unit": "",
    "order": 60,
    "days": [
     2,
@@ -236,17 +238,19 @@ window.TAREAS_SEED = {
    ],
    "active": true,
    "steps": [
-    "Cortar la lechuga",
-    "Lavarla",
-    "Envasarla (por ahora, como te indique Ivan)"
+    "Lavar todas las lechugas recibidas",
+    "Cortarlas",
+    "Envasarlas"
    ],
    "photo": "",
-   "inLabel": "¿Cuántos kg de lechuga vas a cortar? (pesados antes)",
-   "inUnit": "",
-   "yMin": 0.5,
-   "yMax": 1.0,
+   "inLabel": "¿Cuántas lechugas recibidas vas a lavar y cortar? (se hacen todas)",
+   "inUnit": "u",
+   "yMin": 0,
+   "yMax": 0,
    "outKg": 0,
-   "max": 40
+   "max": 15,
+   "stepsMode": "guia",
+   "minQty": 0
   },
   {
    "id": "p_rucula",
@@ -254,26 +258,27 @@ window.TAREAS_SEED = {
    "turno": "manana",
    "station": "Cocina",
    "est": 20,
-   "unit": "kg",
+   "unit": "",
    "order": 70,
    "days": [
     2,
-    3,
-    4,
     5
    ],
    "active": true,
    "steps": [
-    "Cortar la rúcula",
-    "Lavarla"
+    "Lavar UN solo atado de rúcula",
+    "Cortarlo y guardarlo en tupper",
+    "El resto de los atados, envueltos en papel"
    ],
    "photo": "",
-   "inLabel": "¿Cuántos kg de rúcula vas a cortar? (pesados antes)",
+   "inLabel": "",
    "inUnit": "",
-   "yMin": 0.6,
-   "yMax": 1.0,
+   "yMin": 0,
+   "yMax": 0,
    "outKg": 0,
-   "max": 25
+   "max": 0,
+   "stepsMode": "guia",
+   "minQty": 0
   },
   {
    "id": "p_crispy",
@@ -289,7 +294,7 @@ window.TAREAS_SEED = {
     4,
     5
    ],
-   "active": true,
+   "active": false,
    "steps": [
     "Preparar la cebolla",
     "Hacer la cebolla crispy"
@@ -308,12 +313,11 @@ window.TAREAS_SEED = {
    "turno": "manana",
    "station": "Cocina",
    "est": 20,
-   "unit": "kg",
+   "unit": "",
    "order": 90,
    "days": [
     2,
     3,
-    4,
     5
    ],
    "active": true,
@@ -322,12 +326,14 @@ window.TAREAS_SEED = {
     "Guardarla cruda"
    ],
    "photo": "",
-   "inLabel": "¿Cuántos kg de panceta vas a cortar?",
-   "inUnit": "",
-   "yMin": 0.85,
-   "yMax": 1.0,
+   "inLabel": "¿Cuántas piezas de panceta vas a cortar?",
+   "inUnit": "u",
+   "yMin": 0,
+   "yMax": 0,
    "outKg": 0,
-   "max": 40
+   "max": 20,
+   "stepsMode": "guia",
+   "minQty": 0
   },
   {
    "id": "p_provoleta",
@@ -335,7 +341,7 @@ window.TAREAS_SEED = {
    "turno": "manana",
    "station": "Cocina",
    "est": 15,
-   "unit": "kg",
+   "unit": "",
    "order": 100,
    "days": [
     2,
@@ -345,15 +351,17 @@ window.TAREAS_SEED = {
    ],
    "active": true,
    "steps": [
-    "Cortar la provoleta"
+    "Cortar una horma entera de provoleta"
    ],
    "photo": "",
-   "inLabel": "¿Cuántos kg de provoleta vas a cortar?",
+   "inLabel": "",
    "inUnit": "",
-   "yMin": 0.85,
-   "yMax": 1.0,
+   "yMin": 0,
+   "yMax": 0,
    "outKg": 0,
-   "max": 40
+   "max": 0,
+   "stepsMode": "guia",
+   "minQty": 0
   },
   {
    "id": "p_med120",
