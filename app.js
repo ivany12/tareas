@@ -312,11 +312,8 @@ function mFinish(m){
   const r=S.runs[m.id]||{},t=cfgTask(m.id)||{},unit=t.unit;
   return `<div class="sheet"><h2>${esc(r.name||'')}</h2>
   ${unit?`<div><div class="lbl" style="margin-bottom:8px">¿CUÁNTO SALIÓ? (${esc((UNITS[unit]||unit).toUpperCase())})</div><div class="row" style="align-items:center"><button class="btn ghost" style="flex:none;width:72px;font-size:34px" data-act="qstep" data-d="-1">−</button><input id="qty" inputmode="decimal" placeholder="0" value="${esc(m.qty)}" style="text-align:center;font-size:30px;font-weight:700"><button class="btn ghost" style="flex:none;width:72px;font-size:34px" data-act="qstep" data-d="1">+</button></div></div>`:''}
-  <div><div class="lbl" style="margin-bottom:8px">¿CUÁNTO CREÉS QUE TARDASTE?</div>
-  <div class="bignum"><button data-act="pstep" data-d="-5">−</button><div><b>${m.perceived==null?'–':m.perceived}</b><small>minutos</small></div><button data-act="pstep" data-d="5">+</button></div>
-  <div class="chipsb" style="margin-top:10px">${PERC.map(c=>`<button class="chipb ${m.perceived===c?'on':''}" data-act="pset" data-v="${c}">${c}</button>`).join('')}</div></div>
   <div><div class="lbl" style="margin-bottom:8px">¿PASÓ ALGO? (OPCIONAL)</div><div class="chipsb">${(S.cfg.tags||[]).map(x=>`<button class="chipb t tb2 ${m.tags.includes(x)?'on':''}" data-act="tag" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div></div>
-  <div class="row"><button class="btn ghost" data-act="mclose">VOLVER</button><button class="btn ok" data-act="finok" ${m.perceived==null?'disabled':''}>LISTO ✓</button></div></div>`;
+  <div class="row"><button class="btn ghost" data-act="mclose">VOLVER</button><button class="btn ok" data-act="finok">LISTO ✓</button></div></div>`;
 }
 function mChk(m){
   const t=cfgTask(m.pl.id)||{},qs=t.confirms||[];
@@ -333,7 +330,7 @@ function mResult(m){
   const pick=a=>a[(String(m.id).length+Math.round(real))%a.length];
   const quip=!r.est?'Anotado.':real<r.est*0.9?pick(['Más rápido que lo estimado. Sospechoso, pero lindo.','Volando. Que alguien le avise al reloj.']):real>r.est*1.1?pick(['Tardaste más. Pasa en las mejores familias.','Un poquito lenta. El tomate no se cortó solo.']):pick(['Clavado. Casi da miedo.','Justo en el estimado. Aburrido y perfecto.']);
   setTimeout(()=>confetti(),60);
-  return `<div class="sheet"><div class="res"><div class="lbl">${esc(r.name||'')}</div><div class="big">${fmtDur(real)}</div><div class="quip">${esc(quip)}</div><div><span class="${cls}">${esc(pill)}</span></div><p class="est">${esc(vs)}</p><p class="note">Registrado a nombre de ${esc(r.empName||'')}. No se puede deshacer.</p></div>
+  return `<div class="sheet"><div class="res"><div class="lbl">${esc(r.name||'')}</div><div class="big">${fmtDur(real)}</div><div class="quip">${esc(quip)}</div>${pill?`<div><span class="${cls}">${esc(pill)}</span></div>`:''}<p class="est">${esc(vs)}</p><p class="note">Registrado a nombre de ${esc(r.empName||'')}. No se puede deshacer.</p></div>
   <button class="btn" data-act="mclose">${nx?'LISTO · VER LA SIGUIENTE':'LISTO'}</button></div>`;
 }
 function mSkip(m){
@@ -706,11 +703,11 @@ function th(k,l){return `<th data-act="sort" data-k="${k}">${l}${S.sort.k===k?(S
 function tablaTareas(c){
   const {k,d}=S.sort;const rows=[...c.tasks].sort((a,b)=>{const x=a[k],y=b[k];if(typeof x==='string')return d*x.localeCompare(y);return d*((x==null?-1e9:x)-(y==null?-1e9:y))});
   const cl=v=>v==null?'':v>0.15?'neg':v<-0.15?'pos':'neu';
-  return `<div class="tblw"><table><thead><tr>${th('name','TAREA')}${th('n','VECES')}${th('avg','PROM.')}${th('med','MEDIANA')}${th('best','MEJOR')}${th('worst','PEOR')}${th('est','ESTIMADO')}${th('dev','DESVÍO')}${th('perc','CREEN')}${th('bias','SESGO')}${th('rate','MIN POR UNIDAD')}${th('yld','REND.')}<th>TENDENCIA</th></tr></thead><tbody>${rows.map(t=>`<tr data-act="tdet" data-k="${esc(t.key)}"><td class="nm">${esc(t.name)}</td><td>${t.n}</td><td>${fmtDur(t.avg)}</td><td>${fmtDur(t.med)}</td><td>${fmtDur(t.best)}</td><td>${fmtDur(t.worst)}</td><td>${t.est?t.est+' min':'–'}</td><td class="${cl(t.dev)}">${fmtPct(t.dev)}</td><td>${t.perc==null?'–':fmtDur(t.perc)}</td><td class="${t.bias==null?'':t.bias<-0.15?'neg':t.bias>0.15?'neu':'pos'}">${fmtPct(t.bias)}</td><td>${t.rate==null?'–':num(t.rate)+' / '+esc(t.unit)}</td><td>${t.yld==null?'–':Math.round(t.yld*100)+'%'}</td><td>${spark(t.spark)}</td></tr>`).join('')}</tbody></table></div><p class="note" style="margin-top:10px">Tocá una tarea para ver el detalle. DESVÍO compara la mediana con el estimado. SESGO: cuánto menos/más tiempo creen que tardaron. REND.: lo que salió sobre lo que entró. Las tareas anuladas en Revisión no cuentan.</p>`;
+  return `<div class="tblw"><table><thead><tr>${th('name','TAREA')}${th('n','VECES')}${th('avg','PROM.')}${th('med','MEDIANA')}${th('best','MEJOR')}${th('worst','PEOR')}${th('est','ESTIMADO')}${th('dev','DESVÍO')}${th('rate','MIN POR UNIDAD')}${th('yld','REND.')}<th>TENDENCIA</th></tr></thead><tbody>${rows.map(t=>`<tr data-act="tdet" data-k="${esc(t.key)}"><td class="nm">${esc(t.name)}</td><td>${t.n}</td><td>${fmtDur(t.avg)}</td><td>${fmtDur(t.med)}</td><td>${fmtDur(t.best)}</td><td>${fmtDur(t.worst)}</td><td>${t.est?t.est+' min':'–'}</td><td class="${cl(t.dev)}">${fmtPct(t.dev)}</td><td>${t.rate==null?'–':num(t.rate)+' / '+esc(t.unit)}</td><td>${t.yld==null?'–':Math.round(t.yld*100)+'%'}</td><td>${spark(t.spark)}</td></tr>`).join('')}</tbody></table></div><p class="note" style="margin-top:10px">Tocá una tarea para ver el detalle. DESVÍO compara la mediana con el estimado. REND.: lo que salió sobre lo que entró. Las tareas anuladas en Revisión no cuentan.</p>`;
 }
 function tablaEquipo(c){
   const rows=[...c.emps].sort((a,b)=>b.n-a.n);
-  return `<div class="tblw"><table><thead><tr><th>PERSONA</th><th>TAREAS</th><th>TIEMPO</th><th>RITMO VS ESTIMADO</th><th>SESGO</th><th>INCIDENCIAS</th><th>CON ALERTAS</th></tr></thead><tbody>${rows.map(e=>`<tr><td class="nm"><span style="display:inline-flex;gap:10px;align-items:center">${avatar(e.id,e.name)}${esc(e.name)}</span></td><td>${e.n}</td><td>${fmtDur(e.min)}</td><td>${fmtPct(e.pace)}</td><td>${fmtPct(e.bias)}</td><td>${e.tags}</td><td class="${e.flags?'neu':''}">${e.flags}</td></tr>`).join('')}</tbody></table></div><p class="note" style="margin-top:10px">RITMO: tiempo real contra lo estimado en las mismas tareas (− = más rápido). CON ALERTAS: tareas con algún control marcado (rendimiento raro, sin foto, pasos muy rápidos).</p>`;
+  return `<div class="tblw"><table><thead><tr><th>PERSONA</th><th>TAREAS</th><th>TIEMPO</th><th>RITMO VS ESTIMADO</th><th>INCIDENCIAS</th><th>CON ALERTAS</th></tr></thead><tbody>${rows.map(e=>`<tr><td class="nm"><span style="display:inline-flex;gap:10px;align-items:center">${avatar(e.id,e.name)}${esc(e.name)}</span></td><td>${e.n}</td><td>${fmtDur(e.min)}</td><td>${fmtPct(e.pace)}</td><td>${e.tags}</td><td class="${e.flags?'neu':''}">${e.flags}</td></tr>`).join('')}</tbody></table></div><p class="note" style="margin-top:10px">RITMO: tiempo real contra lo estimado en las mismas tareas (− = más rápido). CON ALERTAS: tareas con algún control marcado (rendimiento raro, sin foto, pasos muy rápidos).</p>`;
 }
 function vistaRend(c){
   const ts=c.tasks.filter(t=>t.yld!=null);
@@ -761,18 +758,18 @@ function mTdet(m){
   <div class="kpis" style="margin:0"><div class="kpi"><b>${t.n}</b><small>veces</small></div><div class="kpi"><b>${fmtDur(t.med)}</b><small>mediana</small></div><div class="kpi"><b>${fmtDur(t.best)}</b><small>mejor</small></div><div class="kpi"><b>${fmtDur(t.worst)}</b><small>peor</small></div><div class="kpi"><b>${t.est?t.est+' min':'–'}</b><small>estimado actual</small></div></div>
   <div><div class="lbl" style="margin-bottom:6px">ÚLTIMAS ${last.length} VECES (línea blanca = estimado)</div><svg viewBox="0 0 ${W} ${H}" width="100%" style="max-height:150px">${bars}${el}</svg></div>
   <div class="tblw"><table><thead><tr><th>PERSONA</th><th>VECES</th><th>PROMEDIO</th><th>MEJOR</th></tr></thead><tbody>${Object.entries(byE).map(([n,v])=>`<tr><td class="nm">${esc(n)}</td><td>${v.length}</td><td>${fmtDur(mean(v))}</td><td>${fmtDur(Math.min(...v))}</td></tr>`).join('')}</tbody></table></div>
-  <div class="tblw"><table><thead><tr><th>FECHA</th><th>PERSONA</th><th>REAL</th><th>CREYÓ</th><th>ENTRÓ</th><th>SALIÓ</th><th>REND.</th><th>PASOS</th></tr></thead><tbody>${[...t.runs].reverse().slice(0,15).map(r=>{const y=yieldOf(r);const sa=r.stepAt||[];return `<tr><td>${esc(r.date)}</td><td>${esc(r.empName||'')}</td><td>${fmtDur(rmin(r))}</td><td>${r.perceived==null?'–':r.perceived+' min'}</td><td>${r.qIn?num(r.qIn):'–'}</td><td>${r.qty?num(r.qty):'–'}</td><td>${y==null?'–':Math.round(y*100)+'%'}</td><td style="white-space:normal;text-align:left;font-size:12.5px">${sa.map((x,i)=>fmtClock(x-(i?sa[i-1]:r.startedAt))).join(' · ')}</td></tr>`}).join('')}</tbody></table></div>
+  <div class="tblw"><table><thead><tr><th>FECHA</th><th>PERSONA</th><th>REAL</th><th>ENTRÓ</th><th>SALIÓ</th><th>REND.</th><th>PASOS</th></tr></thead><tbody>${[...t.runs].reverse().slice(0,15).map(r=>{const y=yieldOf(r);const sa=r.stepAt||[];return `<tr><td>${esc(r.date)}</td><td>${esc(r.empName||'')}</td><td>${fmtDur(rmin(r))}</td><td>${r.qIn?num(r.qIn):'–'}</td><td>${r.qty?num(r.qty):'–'}</td><td>${y==null?'–':Math.round(y*100)+'%'}</td><td style="white-space:normal;text-align:left;font-size:12.5px">${sa.map((x,i)=>fmtClock(x-(i?sa[i-1]:r.startedAt))).join(' · ')}</td></tr>`}).join('')}</tbody></table></div>
   <div class="row">${t.cfg?`<button class="btn ghost sm" data-act="useMed" data-k="${esc(t.key)}">USAR ${Math.round(t.med)} MIN COMO ESTIMADO</button>`:''}<button class="btn" data-act="mclose">CERRAR</button></div></div>`;
 }
 function q2(v){v=v==null?'':String(v);return /["\n;]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
 function csvOut(rows){return '﻿'+rows.map(r=>r.map(q2).join(';')).join('\n')}
 const cm=v=>v==null||v===''?'':String(v).replace('.',',');
 function csvText(){
-  const rows=[['fecha','dia','turno','tarea','persona','estado','inicio','fin','min_reales','min_estimados','min_percibidos','cant_entrada','cant_salida','unidad','rendimiento','min_por_unidad','pausas','incidencias','alertas','revision','foto']];
+  const rows=[['fecha','dia','turno','tarea','persona','estado','inicio','fin','min_reales','min_estimados','cant_entrada','cant_salida','unidad','rendimiento','min_por_unidad','pausas','incidencias','alertas','revision','foto']];
   const f=t=>t?hhmm(t):'';
   [...S.stats.runs].sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.startedAt||0)-(b.startedAt||0)).forEach(r=>{
     const mi=r.status==='hecha'?rmin(r):'';const y=yieldOf(r);
-    rows.push([r.date,DIAS[dObj(r.date).getDay()],r.turno,r.name,r.empName,r.status,f(r.startedAt),f(r.endedAt),mi===''?'':cm(mi.toFixed(2)),r.est||'',r.perceived==null?'':r.perceived,cm(r.qIn),cm(r.qty),r.unit,y==null?'':cm(y.toFixed(3)),(mi!==''&&r.qty>0)?cm((mi/r.qty).toFixed(2)):'',(r.pLog||[]).map(p=>p.r).join(' | '),(r.tags||[]).join(' | '),(r.flags||[]).join(' | '),r.rev||'',r.photoOut||'']);
+    rows.push([r.date,DIAS[dObj(r.date).getDay()],r.turno,r.name,r.empName,r.status,f(r.startedAt),f(r.endedAt),mi===''?'':cm(mi.toFixed(2)),r.est||'',cm(r.qIn),cm(r.qty),r.unit,y==null?'':cm(y.toFixed(3)),(mi!==''&&r.qty>0)?cm((mi/r.qty).toFixed(2)):'',(r.pLog||[]).map(p=>p.r).join(' | '),(r.tags||[]).join(' | '),(r.flags||[]).join(' | '),r.rev||'',r.photoOut||'']);
   });
   return csvOut(rows);
 }
