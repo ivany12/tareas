@@ -235,3 +235,7 @@ body{background-color:#000;background-image:radial-gradient(#181818 1.4px,transp
 .guia .gl{font-family:var(--hv);letter-spacing:.14em;color:var(--y);font-size:15px}
 .guia .gi{display:grid;grid-template-columns:40px 1fr;gap:12px;align-items:center;font-size:22px;font-weight:600}
 .guia .n{width:36px;height:36px;border-radius:50%;background:var(--y);color:#000;display:grid;place-items:center;font-family:var(--hv);font-size:20px}
+/* v5: recepción discreta */
+.mini.rec{border-color:var(--y);color:var(--y)}
+.chip.y[data-act]{border:2px solid var(--y);background:transparent;color:var(--y);font-weight:800}
+.wrap aside{align-self:start}

@@ -12,8 +12,8 @@ const UNITS={kg:'kg',L:'litros',u:'unidades',porc:'porciones',pan:'panes',bolson
 const STEP={kg:0.5,L:0.5,u:1,porc:1,pan:1,bolson:1};
 const PERC=[5,10,15,20,25,30,40,45,60,75,90,120];
 const PAUSE_R=['Baño / descanso','Falta un insumo','Me pidieron otra cosa','Falla de un equipo'];
-const SKIP_R=['Falta un insumo','No hace falta, hay stock suficiente','Falla de un equipo','No alcanzó el tiempo','Ivan me dijo que no'];
-const FLAGS={rend_bajo:'Salió mucho menos de lo esperable',rend_alto:'Salió más de lo que entró (imposible)',cant_alta:'Cantidad más alta de lo normal',cant_baja:'Cantidad menor a la esperada',cierre_rapido:'Cerrada en menos de un tercio del tiempo estimado',sin_foto:'Sin foto',pasos_rapidos:'Pasos tildados demasiado rápido',reloj_local:'Hora no verificada con el servidor',omitida:'Tarea omitida',muy_rapida:'Mucho más rápida que lo habitual',muy_lenta:'Mucho más lenta que lo habitual'};
+const SKIP_R=['No hace falta, hay stock suficiente','No tengo insumo'];
+const FLAGS={rend_bajo:'Salió mucho menos de lo esperable',rend_alto:'Salió más de lo que entró (imposible)',cant_alta:'Cantidad más alta de lo normal',cant_baja:'Cantidad menor a la esperada',cierre_rapido:'Cerrada en menos de un tercio del tiempo estimado',sin_foto:'Sin foto',pasos_rapidos:'Pasos tildados demasiado rápido',reloj_local:'Hora no verificada con el servidor',omitida:'Tarea omitida',editada:'Cantidad modificada después de cargada',muy_rapida:'Mucho más rápida que lo habitual',muy_lenta:'Mucho más lenta que lo habitual'};
 const lsGet=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:v}catch(e){return d}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 
@@ -193,32 +193,32 @@ function viewHoy(){
   const cnt=id=>{const a=id==='all'?all:all.filter(i=>i.turno===id);return a.filter(i=>stOf(i)==='pendiente'||isAct(i.run)).length};
   const tabs=`<div class="turnos"><button class="tb ${S.turno==='all'?'on':''}" data-act="turno" data-v="all">TODO EL DÍA <em>${cnt('all')}</em></button>`+turnos.map(t=>`<button class="tb ${S.turno===t.id?'on':''}" data-act="turno" data-v="${esc(t.id)}">${esc(t.nombre.toUpperCase())} ${t.hora?`<small>${esc(t.hora)}</small>`:''}<em>${cnt(t.id)}</em></button>`).join('')+`</div>`;
   const wd=dObj(S.date).getDay();
-  const bar=`<div class="mebar"><div><b class="nm">${greet()}, ${esc(S.me.name)}.</b><small>${att0(S.me.id)?'Ingresaste a las '+hhmm(att0(S.me.id).i)+' · ':''}hoy es ${DIAS[wd].toLowerCase()}</small></div><span class="sp"></span><button class="mini" data-act="swap">CAMBIAR PERSONA</button><button class="mini" data-act="out">TERMINÉ MI TURNO</button></div>`;
-  const quick=`<button class="btn big rec" data-act="rec">RECIBÍ MERCADERÍA</button>`;
+  const bar=`<div class="mebar"><div><b class="nm">${greet()}, ${esc(S.me.name)}.</b><small>${att0(S.me.id)?'Ingresaste a las '+hhmm(att0(S.me.id).i)+' · ':''}hoy es ${DIAS[wd].toLowerCase()}</small></div><span class="sp"></span><button class="mini rec" data-act="rec">RECIBÍ MERCADERÍA</button><button class="mini" data-act="out">TERMINÉ MI TURNO</button></div>`;
+  const quick='';
   const sech=(l)=>`<div class="sech"><div class="sec">${l}</div><button class="tiny" data-act="extra">+ otra tarea</button></div>`;
   let main='';
   const mineAct=active.some(i=>i.run&&S.me&&i.run.empId===S.me.id);
   const nxt=(!mineAct&&pend.length)?pend[0]:null;
   const pend2=nxt?pend.slice(1):pend;
-  if(nxt)main+=`<div class="next"><div class="nl">SIGUIENTE</div><div class="nn">${esc(nxt.name)}</div><div class="nmeta">${nxt.est?'~'+esc(nxt.est)+' min':''}${nxt.unit?' · '+esc(UNITS[nxt.unit]||nxt.unit):''}</div><button class="btn big" data-act="start" data-id="${esc(nxt.id)}">ARRANCAR</button></div>`;
+  if(nxt)main+=`<div class="next"><div class="nl">SIGUIENTE</div><div class="nn">${esc(nxt.name)}</div><button class="btn big" data-act="start" data-id="${esc(nxt.id)}">ARRANCAR</button></div>`;
   if(active.length)main+=`<div class="sec">EN CURSO</div><div class="grid">${active.map(card).join('')}</div>`;
   if(!pend.length||active.length)main+=sech('LAS DE HOY');else main+=`<div style="display:flex;justify-content:flex-end;margin:4px 0 -4px"><button class="tiny" data-act="extra">+ otra tarea</button></div>`;
   if(pend2.length)main+=`<div class="sec">DESPUÉS</div><div class="grid">${pend2.map(card).join('')}</div>`;
   else if(!active.length&&!nxt)main+=`<div class="empty" style="margin-top:6px"><span class="hv" style="font-size:34px;color:var(--ok)">${all.length?'¡TODO LISTO!':'HOY NO HAY TAREAS'}</span><br>${all.length?'No quedan tareas pendientes'+(S.turno==='all'?'':' en este turno')+'. Si querés seguir, tocá "+ otra tarea".':'No hay nada programado para este día. Si querés aprovechar, tocá "+ otra tarea".'}</div>`;
   if(done.length)main+=`<div class="sec">HECHAS</div><div class="grid">${done.map(card).join('')}</div>`;
-  return `<div class="wrap"><main>${bar}${quick}${tabs}${main}</main><aside>${sidePanel(all)}</aside></div>`;
+  return `<div class="wrap"><main>${bar}${quick}${tabs}${main}<div style="text-align:center;margin-top:26px"><button class="linkb" data-act="swap">Cambiar persona</button></div></main><aside>${sidePanel(all)}</aside></div>`;
 }
 function card(it){
   const r=it.run,st=stOf(it);
-  const meta=`<div class="chips">${it.station?`<span class="chip">${esc(it.station)}</span>`:''}${it.est?`<span class="chip y">~${esc(it.est)} min</span>`:''}${it.unit?`<span class="chip">${esc(UNITS[it.unit]||it.unit)}</span>`:''}${it.extra?'<span class="chip x">EXTRA</span>':''}</div>`;
+  const meta=`<div class="chips">${it.station?`<span class="chip">${esc(it.station)}</span>`:''}${it.unit?`<span class="chip">${esc(UNITS[it.unit]||it.unit)}</span>`:''}${it.extra?'<span class="chip x">EXTRA</span>':''}</div>`;
   const who=r&&r.empName?`<div class="who">${avatar(r.empId,r.empName)}<span>${esc(r.empName)}</span></div>`:'';
   if(st==='en_curso'||st==='pausada'){
     const mine=S.me&&r.empId===S.me.id;
-    return `<div class="card ${st==='en_curso'?'run':'pause'}"><h3>${esc(it.name)}</h3>${who}<div class="tm" data-tm="${esc(it.id)}">0:00</div><div class="est">${st==='pausada'?'EN PAUSA · ':''}${it.est?'estimado '+esc(it.est)+' min':''}</div>${mine?`<button class="btn" data-act="open" data-id="${esc(it.id)}">SEGUIR CON ESTA</button>`:`<div class="est">La está haciendo ${esc(r.empName||'otra persona')}.</div>`}</div>`;
+    return `<div class="card ${st==='en_curso'?'run':'pause'}"><h3>${esc(it.name)}</h3>${who}<div class="est">${st==='pausada'?'EN PAUSA':'EN CURSO'}</div>${mine?`<button class="btn" data-act="open" data-id="${esc(it.id)}">SEGUIR CON ESTA</button>`:`<div class="est">La está haciendo ${esc(r.empName||'otra persona')}.</div>`}</div>`;
   }
   if(st==='hecha'){
     const ms=elapsed(r);
-    return `<div class="card done"><div class="who"><span class="ck">✓</span><h3>${esc(it.name)}</h3></div><div class="est">${esc(r.empName||'')} · ${fmtDur(ms/60000)}${r.qty?' · '+num(r.qty)+' '+esc(UNITS[it.unit]||''):''}</div><button class="linkb" data-act="tanda" data-id="${esc(baseId(it.id))}">Hacer otra tanda</button></div>`;
+    return `<div class="card done"><div class="who"><span class="ck">✓</span><h3>${esc(it.name)}</h3></div><div class="est">${esc(r.empName||'')}${(()=>{const q=it.unit?r.qty:r.qIn;return q?' · '+num(q)+' '+esc(UNITS[it.unit||r.inUnit]||''):''})()}${(r.edits||[]).length?' · corregida':''}</div>${r.qIn?`<button class="linkb" data-act="qedit" data-id="${esc(it.id)}">Corregir cantidad</button> `:''}<button class="linkb" data-act="tanda" data-id="${esc(baseId(it.id))}">Hacer otra tanda</button></div>`;
   }
   if(st==='anulada')return `<div class="card skip"><h3>${esc(it.name)}</h3><div class="est">Anulada por Ivan</div></div>`;
   if(st==='omitida'){
@@ -231,13 +231,8 @@ function burger(p){const n=Math.round(p*6);return `<svg class="burger" viewBox="
 function sidePanel(all){
   const tot=all.length,dn=all.filter(i=>stOf(i)==='hecha').length,om=all.filter(i=>stOf(i)==='omitida'||stOf(i)==='anulada').length;
   const pct=tot?dn/((tot-om)||1):0;
-  const act=Object.values(S.runs).filter(isAct);
-  const mins=all.filter(i=>stOf(i)==='hecha').reduce((a,i)=>a+elapsed(i.run)/60000,0);
-  const inside=Object.entries(S.att).filter(([id])=>attOpen(id)).map(([id])=>({id,name:(staffBy(id)||{}).name||id,at:attOpen(id).i}));
   const say=pct>=1?'Hamburguesa completa. Ahora a limpiar.':pct>0.66?'Ya huele a algo.':pct>0.33?'Se está armando.':pct>0?'Arrancó el pan.':'Plato vacío.';
-  return `<div class="panel burgp"><h4>AVANCE DEL DÍA</h4><div class="ring">${burger(pct)}<div><div class="n">${dn}<span class="sl"> / </span>${tot-om}</div><small>tareas hechas${om?` · ${om} omitidas`:''}</small><small>${fmtDur(mins)} trabajados</small><small class="say">${say}</small></div></div></div>
-  <div class="panel"><h4>AHORA</h4>${act.length?act.map(r=>`<div class="nowrow">${avatar(r.empId,r.empName)}<div><b>${esc(r.empName||'')}</b><small>${esc(r.name)}</small></div><span class="tm" data-tm="${esc(r.taskId)}">0:00</span></div>`).join(''):'<p class="note">Nadie está con una tarea ahora.</p>'}</div>
-  <div class="panel"><h4>EN EL LOCAL</h4>${inside.length?inside.map(p=>`<div class="nowrow">${avatar(p.id,p.name)}<div><b>${esc(p.name)}</b><small>desde las ${hhmm(p.at)}</small></div></div>`).join(''):'<p class="note">Todavía nadie marcó ingreso.</p>'}</div>`;
+  return `<div class="panel burgp"><h4>AVANCE DEL DÍA</h4><div class="ring">${burger(pct)}<div><div class="n">${dn}<span class="sl"> / </span>${tot-om}</div><small>tareas hechas${om?` · ${om} omitidas`:''}</small><small class="say">${say}</small></div></div></div>`;
 }
 
 /* ---------- pantalla: tarea en curso ---------- */
@@ -246,8 +241,8 @@ function viewTarea(r){
   const lastP=(r.pLog||[]).slice(-1)[0];
   return `<div class="tarea">
     <div class="thead"><div><div class="lbl">${paused?'EN PAUSA':'EN CURSO'}${r.station?' · '+esc(r.station.toUpperCase()):''}</div><h1>${esc(r.name)}</h1>
-      <div class="chips" style="margin-top:8px">${r.est?`<span class="chip y">estimado ~${esc(r.est)} min</span>`:''}${r.qIn?`<span class="chip">cargaste: ${num(r.qIn)} ${esc(UNITS[r.inUnit||r.unit]||'')}</span>`:''}</div></div>
-      <div style="text-align:right"><div class="tm big" data-tm="${esc(r.taskId)}">0:00</div>${paused?`<div class="est">PAUSADA${lastP?' · '+esc(lastP.r):''}</div>`:''}</div></div>
+      <div class="chips" style="margin-top:8px">${r.qIn?`<span class="chip">cargaste: ${num(r.qIn)} ${esc(UNITS[r.inUnit||r.unit]||'')}</span><button class="chip y" data-act="qedit" data-id="${esc(r.taskId)}" style="cursor:pointer">✎ CAMBIAR CANTIDAD</button>`:''}</div></div>
+      <div style="text-align:right">${paused?`<div class="est">PAUSADA${lastP?' · '+esc(lastP.r):''}</div>`:''}</div></div>
     <div class="empty" style="margin:18px 0">${paused?'Tarea en pausa. Tocá SEGUIR para retomar el cronómetro.':'Cuando termines, tocá TERMINAR.'}</div>
     <div class="row" style="margin-top:6px">${paused?`<button class="btn big" data-act="resume" data-id="${esc(r.taskId)}">SEGUIR</button>`:`<button class="btn ghost" data-act="pause" data-id="${esc(r.taskId)}">PAUSAR</button>`}<button class="btn ghost" data-act="recfrom" data-id="${esc(r.taskId)}">LLEGÓ MERCADERÍA</button><button class="btn ok" data-act="finish" data-id="${esc(r.taskId)}" ${canFin?'':'disabled'}>TERMINAR</button></div>
     <button class="linkb" data-act="home" style="align-self:center">Ver el resto de las tareas</button>
@@ -281,7 +276,7 @@ function renderModal(){
   const el=$('#modal');const m=S.modal;
   if(!m){el.className='';el.innerHTML='';return}
   el.className='on';setTimeout(hydratePh,0);
-  const f={chk:mChk,epin:mEpin,start:mStart,pausa:mPausa,finish:mFinish,result:mResult,skip:mSkip,extra:mExtra,rec:mRec,out:mOut,photo:mPhoto,pin:mPin,tdet:mTdet,tedit:mTedit,sedit:mSedit,pinset:mPinset,iedit:mIedit}[m.type];
+  const f={qedit:mQedit,chk:mChk,epin:mEpin,start:mStart,pausa:mPausa,finish:mFinish,result:mResult,skip:mSkip,extra:mExtra,rec:mRec,out:mOut,photo:mPhoto,pin:mPin,tdet:mTdet,tedit:mTedit,sedit:mSedit,pinset:mPinset,iedit:mIedit}[m.type];
   el.innerHTML=f(m);
   const a=el.querySelector('[autofocus]');if(a&&m.focus)a.focus();
 }
@@ -310,7 +305,6 @@ function mFinish(m){
   const r=S.runs[m.id]||{},t=cfgTask(m.id)||{},unit=t.unit;
   return `<div class="sheet"><h2>${esc(r.name||'')}</h2>
   ${unit?`<div><div class="lbl" style="margin-bottom:8px">¿CUÁNTO SALIÓ? (${esc((UNITS[unit]||unit).toUpperCase())})</div><div class="row" style="align-items:center"><button class="btn ghost" style="flex:none;width:72px;font-size:34px" data-act="qstep" data-d="-1">−</button><input id="qty" inputmode="decimal" placeholder="0" value="${esc(m.qty)}" style="text-align:center;font-size:30px;font-weight:700"><button class="btn ghost" style="flex:none;width:72px;font-size:34px" data-act="qstep" data-d="1">+</button></div></div>`:''}
-  <div><div class="lbl" style="margin-bottom:8px">¿PASÓ ALGO? (OPCIONAL)</div><div class="chipsb">${(S.cfg.tags||[]).map(x=>`<button class="chipb t tb2 ${m.tags.includes(x)?'on':''}" data-act="tag" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div></div>
   <div class="row"><button class="btn ghost" data-act="mclose">VOLVER</button><button class="btn ok" data-act="finok">LISTO ✓</button></div></div>`;
 }
 function mChk(m){
@@ -318,6 +312,14 @@ function mChk(m){
   return `<div class="sheet"><h2>ANTES DE CERRAR</h2><p class="q">Confirmá cada punto. Queda registrado a tu nombre.</p>
   <div class="chkl">${qs.map((q,i)=>`<button class="chkb ${m.ok[i]?'on':''}" data-act="chkt" data-i="${i}"><span class="bx">${m.ok[i]?'✓':''}</span><span>${esc(q)}</span></button>`).join('')}</div>
   <div class="row"><button class="btn ghost" data-act="mclose">VOLVER</button><button class="btn ok" data-act="chkok" ${qs.every((_,i)=>m.ok[i])?'':'disabled'}>SÍ, LISTO</button></div></div>`;
+}
+function mQedit(m){
+  const r=S.runs[m.id]||{},t=cfgTask(m.id)||{};
+  return `<div class="sheet"><h2>CAMBIAR CANTIDAD</h2><p class="q">${esc(r.name||'')}</p>
+  <p class="note">Antes: <b>${num(r.qIn||0)} ${esc(UNITS[r.inUnit||t.inUnit||t.unit]||'')}</b>. El cambio queda registrado con tu nombre y la hora, y Ivan lo ve.</p>
+  <div class="row" style="align-items:center"><button class="btn ghost" style="flex:none;width:72px;font-size:34px" data-act="qstep" data-d="-1">−</button><input id="qty" inputmode="decimal" placeholder="0" value="${esc(m.qty)}" style="text-align:center;font-size:30px;font-weight:700"><button class="btn ghost" style="flex:none;width:72px;font-size:34px" data-act="qstep" data-d="1">+</button></div>
+  <textarea id="qnote" rows="2" placeholder="¿Querés anotar algo? (opcional)" style="width:100%;font-size:18px">${esc(m.note||'')}</textarea>
+  <div class="row"><button class="btn ghost" data-act="mclose">CANCELAR</button><button class="btn" data-act="qeditok">GUARDAR</button></div></div>`;
 }
 function mResult(m){
   const r=S.runs[m.id]||{},real=elapsed(r)/60000,perc=r.perceived;
@@ -488,13 +490,18 @@ function computeFlags(r,t,qty,photo,endAt){
   if(S.clk!=='srv')f.push('reloj_local');
   return f;
 }
+function endFlow(pl){
+  const t=cfgTask(pl.id)||{};
+  if((t.confirms||[]).length){openModal({type:'chk',pl,ok:[]});return}
+  closeModal();doFinish(pl);
+}
 function doFinish(p){
   const r=S.runs[p.id];if(!r)return;const t=cfgTask(p.id)||{};
-  const flags=computeFlags(r,t,p.qty,p.photo,p.openedAt);
+  const flags=[...new Set([...computeFlags(r,t,p.qty,p.photo,p.openedAt),...(r.flags||[]).filter(f=>f==='editada')])];
   patchRun(p.id,Object.assign({status:'hecha',endedAt:p.openedAt,pauseAt:null,perceived:p.perceived,qty:isNaN(p.qty)?null:p.qty,tags:p.tags,photoOut:p.photo||'',flags,fin:T()},p.checks&&p.checks.length?{checks:p.checks.map(q=>({q,at:T()}))}:{}));
   logEv('finish',{task:p.id,q:isNaN(p.qty)?0:p.qty});
   const nxt=nextAfter(p.id);S.cur=null;
-  openModal({type:'result',id:p.id,nextId:nxt});
+  render();
 }
 function saveRec(m){
   const it=m.item,qty=parseFloat(String(m.qty).replace(',','.'));
@@ -558,11 +565,14 @@ document.addEventListener('click',async ev=>{
     case 'resume':{
       const r=S.runs[d.id];if(!r)break;const now=T();const pl=(r.pLog||[]).map(x=>Object.assign({},x));if(pl.length&&!pl[pl.length-1].b)pl[pl.length-1].b=now;
       patchRun(d.id,{status:'en_curso',pausedMs:(r.pausedMs||0)+(now-(r.pauseAt||now)),pauseAt:null,pLog:pl});break}
-    case 'finish':{const r=S.runs[d.id];if(!r)break;openModal({type:'finish',id:d.id,openedAt:T(),perceived:null,qty:'',tags:[],photo:'',thumb:'',photoBusy:false,photoErr:''});break}
+    case 'finish':{const r=S.runs[d.id];if(!r)break;const t=cfgTask(d.id)||{};
+      const pl={id:d.id,openedAt:T(),perceived:null,qty:NaN,tags:[],photo:''};
+      if(t.unit){openModal({type:'finish',id:d.id,openedAt:pl.openedAt,perceived:null,qty:'',tags:[],photo:'',thumb:'',photoBusy:false,photoErr:''});break}
+      endFlow(pl);break}
     case 'pset':m.perceived=+d.v;renderModal();break;
     case 'pstep':{const cur=m.perceived==null?10:m.perceived;m.perceived=Math.max(1,cur+(+d.d));renderModal();break}
     case 'qstep':{
-      let unit='';if(m.type==='rec')unit=m.item.unit;else{const t=cfgTask(m.id)||{};unit=m.type==='start'?(t.inUnit||t.unit):t.unit}
+      let unit='';if(m.type==='rec')unit=m.item.unit;else{const t=cfgTask(m.id)||{};unit=(m.type==='start'||m.type==='qedit')?(t.inUnit||t.unit):t.unit}
       const st=STEP[unit]||1;const cur=parseFloat(String(m.qty).replace(',','.'))||0;m.qty=String(Math.max(0,Math.round((cur+(+d.d)*st)*100)/100));renderModal();break}
     case 'tag':{const i=m.tags.indexOf(d.v);i>=0?m.tags.splice(i,1):m.tags.push(d.v);renderModal();break}
     case 'cam':{S.camCtx=m.type;$('#cam').click();break}
@@ -570,11 +580,17 @@ document.addEventListener('click',async ev=>{
       const t=cfgTask(m.id)||{};const q=parseFloat(String(m.qty).replace(',','.'));
       if(t.unit&&!(q>0)){toast('Poné cuánto salió');break}
       if(t.photo==='out'&&S.as&&!m.photo){toast('Falta la foto del resultado');break}
-      const pl={id:m.id,openedAt:m.openedAt,perceived:m.perceived,qty:q,tags:m.tags,photo:m.photo};
-      if((t.confirms||[]).length){openModal({type:'chk',pl,ok:[]});break}
-      openModal({type:'epin',empId:S.me.id,pin:'',then:'finish',payload:pl});break}
+      const pl={id:m.id,openedAt:m.openedAt,perceived:null,qty:q,tags:[],photo:''};
+      endFlow(pl);break}
     case 'chkt':{const i=+d.i;m.ok[i]=!m.ok[i];renderModal();break}
-    case 'chkok':{const t=cfgTask(m.pl.id)||{},qs=t.confirms||[];if(!qs.every((_,i)=>m.ok[i]))break;const pl=Object.assign({},m.pl,{checks:qs});openModal({type:'epin',empId:S.me.id,pin:'',then:'finish',payload:pl});break}
+    case 'chkok':{const t=cfgTask(m.pl.id)||{},qs=t.confirms||[];if(!qs.every((_,i)=>m.ok[i]))break;const pl=Object.assign({},m.pl,{checks:qs});closeModal();doFinish(pl);break}
+    case 'qedit':{const r=S.runs[d.id];if(!r)break;openModal({type:'qedit',id:d.id,qty:String(r.qIn||''),note:''});break}
+    case 'qeditok':{const r=S.runs[m.id];if(!r)break;const q=parseFloat(String($('#qty').value).replace(',','.'));if(!(q>0)){toast('Poné la cantidad');break}
+      const cur=r.qIn||0;if(q===cur){closeModal();break}
+      const note=($('#qnote').value||'').trim();const id=m.id;closeModal();
+      const edits=[...(r.edits||[]),{at:T(),by:S.me.id,byName:S.me.name,from:cur,to:q,note}];
+      const flags=[...new Set([...(r.flags||[]),'editada'])];
+      patchRun(id,{qIn:q,qInOrig:r.qInOrig==null?cur:r.qInOrig,edits,flags,rev:r.rev||''});logEv('qedit',{task:id,from:cur,to:q});toast('Cantidad cambiada');break}
     case 'skip':openModal({type:'skip',id:d.id});break;
     case 'skipok':{const t=cfgTask(m.id);const id=m.id;closeModal();patchRun(id,Object.assign(baseRun(id,t),{status:'omitida',skipReason:d.v,empId:S.me.id,empName:S.me.name,flags:['omitida'],rev:''},stamp()));logEv('skip',{task:id,why:d.v});break}
     case 'extra':openModal({type:'extra'});break;
@@ -818,7 +834,7 @@ function revCard(it){
   const photos=[r.photoOut,r.photo].filter(Boolean).map(p=>`<img class="rvimg" data-ph="${esc(p)}" data-act="ph" data-id="${esc(p)}" alt="">`).join('');
   const detail=isRun?(r.status==='omitida'?`Omitida: ${esc(r.skipReason||'')}`:`${fmtDur(rmin(r))} (estimado ${r.est||'–'} min) · entró ${r.qIn?num(r.qIn):'–'} · salió ${r.qty?num(r.qty):'–'} ${esc(UNITS[r.unit]||'')}${y!=null?' · rendimiento '+Math.round(y*100)+'%':''}`):`${num(r.qty||0)} ${esc(UNITS[r.unit]||r.unit)} · ${esc(r.prov||'')}`;
   return `<div class="panel rv"><div class="rvh"><div><b>${esc(isRun?r.name:r.itemName)}</b><small>${esc(it.date)} · ${esc(r.empName||'')}${isRun?(r.startedAt?' · '+hhmm(r.startedAt):''):(r.at?' · '+hhmm(r.at):'')}</small></div><div class="rvb"><button class="mini" data-act="rv" data-v="ok" data-k="${it.grp}" data-d="${esc(it.date)}" data-id="${esc(it.id)}">APROBAR</button><button class="mini bad" data-act="rv" data-v="anulada" data-k="${it.grp}" data-d="${esc(it.date)}" data-id="${esc(it.id)}">ANULAR</button></div></div>
-  <p class="note" style="margin:6px 0">${detail}</p>${it.fl.map(f=>`<span class="flag">${esc(FLAGS[f]||f)}</span>`).join('')}${photos?`<div class="rvimgs">${photos}</div>`:''}</div>`;
+  <p class="note" style="margin:6px 0">${detail}${isRun?(r.edits||[]).map(e=>`<br>✎ ${esc(e.byName||'')} cambió ${num(e.from)} → ${num(e.to)} a las ${hhmm(e.at)}${e.note?': '+esc(e.note):''}`).join(''):''}</p>${it.fl.map(f=>`<span class="flag">${esc(FLAGS[f]||f)}</span>`).join('')}${photos?`<div class="rvimgs">${photos}</div>`:''}</div>`;
 }
 function viewRev(){
   const v=S.rev;
