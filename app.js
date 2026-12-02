@@ -348,6 +348,8 @@ function mExtra(m){
   ${others.length?`<div class="tiles" style="grid-template-columns:repeat(auto-fill,minmax(230px,1fr))">${others.map(t=>`<button class="tile" data-act="extrapick" data-id="${esc(t.id)}" style="min-height:90px;font-size:16px;text-align:center">${esc(t.name)}<small>${esc(((S.cfg.turnos||[]).find(x=>x.id===t.turno)||{}).nombre||'')} · se hace: ${dl(t)}</small></button>`).join('')}</div>`:'<p class="note">No hay otras tareas para sumar hoy.</p>'}
   <button class="btn ghost sm" data-act="mclose">CANCELAR</button></div>`;
 }
+/* Resumen con veredicto al irse: armado pero apagado hasta definir cómo debe funcionar. */
+const SHOW_SUMMARY=false;
 function turnoStats(){
   const me=S.me.id;
   const done=Object.values(S.runs).filter(r=>r.empId===me&&r.status==='hecha'&&r.rev!=='anulada');
@@ -371,7 +373,8 @@ function verdict(s){
 function mOut(m){
   const st=m.step||'waste';
   if(st==='waste')return `<div class="sheet"><h2>ANTES DE IRTE</h2><p class="q">¿Tuviste que tirar algo hoy? ¿Algún desperdicio?</p><div class="row"><button class="btn ghost" data-act="outyes">SÍ, TIRÉ ALGO</button><button class="btn" data-act="outno">NO, NADA</button></div><button class="linkb" data-act="mclose">Todavía no me voy</button></div>`;
-  if(st==='txt')return `<div class="sheet"><h2>¿QUÉ TIRASTE?</h2><p class="q">Escribí qué fue, cuánto y por qué. Queda registrado a tu nombre.</p><textarea id="waste" rows="4" placeholder="Ej: 2 kg de tomate pasado, venía blando de la verdulería" style="width:100%;font-size:20px">${esc(m.txt||'')}</textarea>${m.err?`<p class="note" style="color:var(--bad)">${esc(m.err)}</p>`:''}<div class="row"><button class="btn ghost" data-act="outback">VOLVER</button><button class="btn" data-act="outtxt">GUARDAR Y SEGUIR</button></div></div>`;
+  if(st==='txt')return `<div class="sheet"><h2>¿QUÉ TIRASTE?</h2><p class="q">Escribí lo que quieras: qué fue, cuánto, por qué. Queda registrado a tu nombre.</p><textarea id="waste" rows="4" placeholder="Ej: 2 kg de tomate pasado, venía blando de la verdulería" style="width:100%;font-size:20px">${esc(m.txt||'')}</textarea>${m.err?`<p class="note" style="color:var(--bad)">${esc(m.err)}</p>`:''}<div class="row"><button class="btn ghost" data-act="outback">VOLVER</button><button class="btn" data-act="outtxt">GUARDAR Y SEGUIR</button></div></div>`;
+  if(!SHOW_SUMMARY)return `<div class="sheet"><h2>TERMINÁS TU TURNO</h2><p class="q">Se marca tu egreso a las ${hhmm(T())}. Para volver a entrar tenés que poner tu PIN otra vez.</p><div class="row"><button class="btn ghost" data-act="mclose">TODAVÍA NO</button><button class="btn" data-act="outok">SÍ, ME VOY</button></div></div>`;
   const s=turnoStats(),v=verdict(s),a0=att0(S.me.id);
   const rows=s.done.map(r=>`<div class="sumrow"><span class="ck">✓</span><b>${esc(r.name)}</b><small>${fmtDur(elapsed(r)/60000)}${r.est?' · est. '+r.est+' min':''}</small></div>`).join('')
     +s.omit.map(r=>`<div class="sumrow no"><span class="ck">✗</span><b>${esc(r.name)}</b><small>omitida · ${esc(r.skipReason||'')}</small></div>`).join('')
@@ -536,7 +539,7 @@ document.addEventListener('click',async ev=>{
     case 'outyes':m.step='txt';renderModal();break;
     case 'outno':m.step='sum';renderModal();break;
     case 'outback':m.step='waste';renderModal();break;
-    case 'outtxt':{const tx=($('#waste').value||'').trim();m.txt=tx;if(tx.length<8){m.err='Contá un poco más: qué, cuánto y por qué.';renderModal();break}
+    case 'outtxt':{const tx=($('#waste').value||'').trim();m.txt=tx;if(!tx){m.err='Escribí qué tiraste (o volvé y tocá NO).';renderModal();break}
       const id='m'+T().toString(36)+Math.random().toString(36).slice(2,5);
       put('mermas',id,Object.assign({id,empId:S.me.id,empName:S.me.name,txt:tx,at:T(),rev:''},stamp()));logEv('merma',{id});
       toast('Desperdicio registrado');m.step='sum';m.err='';renderModal();break}
