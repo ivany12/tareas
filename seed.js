@@ -1,6 +1,6 @@
 // Configuración inicial: la carga el dueño una sola vez ("Crear Shivo's Tareas"). Después todo se edita desde Ajustes.
 window.TAREAS_SEED = {
- "v": 4,
+ "v": 5,
  "local": "SHIVO'S",
  "turnos": [
   {
@@ -232,8 +232,6 @@ window.TAREAS_SEED = {
    "order": 60,
    "days": [
     2,
-    3,
-    4,
     5
    ],
    "active": true,
@@ -344,9 +342,6 @@ window.TAREAS_SEED = {
    "unit": "",
    "order": 100,
    "days": [
-    2,
-    3,
-    4,
     5
    ],
    "active": true,
@@ -369,10 +364,9 @@ window.TAREAS_SEED = {
    "turno": "manana",
    "station": "Cocina",
    "est": 40,
-   "unit": "u",
+   "unit": "",
    "order": 110,
    "days": [
-    2,
     3,
     4,
     5
@@ -384,12 +378,13 @@ window.TAREAS_SEED = {
     "Armar los medallones"
    ],
    "photo": "",
-   "inLabel": "¿Cuántos kg de carne vas a usar?",
-   "inUnit": "kg",
-   "yMin": 0.9,
-   "yMax": 1.02,
+   "inLabel": "¿Cuántos medallones de 120 g vas a hacer?",
+   "inUnit": "u",
+   "yMin": 0,
+   "yMax": 0,
    "outKg": 0.12,
-   "max": 600
+   "max": 0,
+   "minQty": 0
   },
   {
    "id": "p_med90",
@@ -397,13 +392,10 @@ window.TAREAS_SEED = {
    "turno": "manana",
    "station": "Cocina",
    "est": 30,
-   "unit": "u",
+   "unit": "",
    "order": 120,
    "days": [
-    2,
-    3,
-    4,
-    5
+    2
    ],
    "active": true,
    "steps": [
@@ -412,12 +404,13 @@ window.TAREAS_SEED = {
     "Armar los medallones"
    ],
    "photo": "",
-   "inLabel": "¿Cuántos kg de carne vas a usar?",
-   "inUnit": "kg",
-   "yMin": 0.9,
-   "yMax": 1.02,
+   "inLabel": "¿Cuántos medallones de 90 g vas a hacer?",
+   "inUnit": "u",
+   "yMin": 0,
+   "yMax": 0,
    "outKg": 0.09,
-   "max": 600
+   "max": 0,
+   "minQty": 0
   },
   {
    "id": "t_conteo",
@@ -658,26 +651,26 @@ window.TAREAS_SEED = {
   {
    "id": "tomate",
    "name": "Tomate",
-   "unit": "kg",
-   "max": 100
+   "unit": "u",
+   "max": 0
   },
   {
    "id": "cebolla",
    "name": "Cebolla",
-   "unit": "kg",
-   "max": 100
+   "unit": "bolson",
+   "max": 2
   },
   {
    "id": "lechuga",
    "name": "Lechuga",
-   "unit": "kg",
-   "max": 40
+   "unit": "u",
+   "max": 15
   },
   {
    "id": "rucula",
    "name": "Rúcula",
-   "unit": "kg",
-   "max": 20
+   "unit": "u",
+   "max": 0
   },
   {
    "id": "panceta",

@@ -8,11 +8,11 @@ const DL=['D','L','M','M','J','V','S'];
 const MESES=['ENE','FEB','MAR','ABR','MAY','JUN','JUL','AGO','SEP','OCT','NOV','DIC'];
 const DORDER=[1,2,3,4,5,6,0];
 const COLORS=['#F1BB00','#FF8A3D','#4ADE80','#4FC3F7','#B388FF','#FF6F91','#FFFFFF','#A7E22E'];
-const UNITS={kg:'kg',L:'litros',u:'unidades',porc:'porciones',pan:'panes'};
-const STEP={kg:0.5,L:0.5,u:1,porc:1,pan:1};
+const UNITS={kg:'kg',L:'litros',u:'unidades',porc:'porciones',pan:'panes',bolson:'bolsones'};
+const STEP={kg:0.5,L:0.5,u:1,porc:1,pan:1,bolson:1};
 const PERC=[5,10,15,20,25,30,40,45,60,75,90,120];
 const PAUSE_R=['Baño / descanso','Falta un insumo','Me pidieron otra cosa','Falla de un equipo'];
-const SKIP_R=['Falta un insumo','Hay stock suficiente','Falla de un equipo','No alcanzó el tiempo','Ivan me dijo que no'];
+const SKIP_R=['Falta un insumo','No hace falta, hay stock suficiente','Falla de un equipo','No alcanzó el tiempo','Ivan me dijo que no'];
 const FLAGS={rend_bajo:'Salió mucho menos de lo esperable',rend_alto:'Salió más de lo que entró (imposible)',cant_alta:'Cantidad más alta de lo normal',cant_baja:'Cantidad menor a la esperada',cierre_rapido:'Cerrada en menos de un tercio del tiempo estimado',sin_foto:'Sin foto',pasos_rapidos:'Pasos tildados demasiado rápido',reloj_local:'Hora no verificada con el servidor',omitida:'Tarea omitida',muy_rapida:'Mucho más rápida que lo habitual',muy_lenta:'Mucho más lenta que lo habitual'};
 const lsGet=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:v}catch(e){return d}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
@@ -101,10 +101,13 @@ function subDay(){
 }
 let migrated=false;
 const MIG4={"p_tomate": {"days": [2, 5], "unit": "", "inUnit": "u", "inLabel": "¿Cuántos tomates vas a cortar?", "steps": ["Lavar los tomates", "Cortarlos", "Envasar al vacío (aprox. 2 tomates por bolsa)"], "stepsMode": "guia", "est": 30, "max": 40, "minQty": 0, "yMin": 0, "yMax": 0}, "p_cebbrun": {"days": [2, 5], "unit": "", "inUnit": "u", "inLabel": "¿Cuántas cebollas vas a cortar?", "steps": ["Lavar las cebollas", "Cortarlas en brunoise", "Envasar al vacío"], "stepsMode": "guia", "est": 40, "max": 60, "minQty": 0, "yMin": 0, "yMax": 0}, "p_cebcar": {"days": [3, 4, 5], "unit": "", "inUnit": "u", "inLabel": "¿Cuántas cebollas vas a cortar? (mínimo esperado: 15)", "steps": ["Cortar las cebollas a la mitad", "Lavarlas", "Pasarlas a la batea", "Enfilmar la batea, lista para caramelizar en el turno"], "stepsMode": "guia", "est": 25, "max": 60, "minQty": 15, "yMin": 0, "yMax": 0}, "p_alioli": {"days": [2, 4, 5], "unit": "", "inUnit": "u", "inLabel": "¿Cuántas mamaderas de alioli vas a hacer?", "stepsMode": "tildar", "max": 4, "minQty": 0, "yMin": 0, "yMax": 0}, "p_salshivos": {"days": [3, 5], "unit": "", "inUnit": "u", "inLabel": "¿Cuántas mamaderas de salsa Shivo's vas a hacer?", "stepsMode": "tildar", "max": 4, "minQty": 0, "yMin": 0, "yMax": 0}, "p_lechuga": {"unit": "", "inUnit": "u", "inLabel": "¿Cuántas lechugas recibidas vas a lavar y cortar? (se hacen todas)", "steps": ["Lavar todas las lechugas recibidas", "Cortarlas", "Envasarlas"], "stepsMode": "guia", "est": 45, "max": 15, "minQty": 0, "yMin": 0, "yMax": 0}, "p_rucula": {"days": [2, 5], "unit": "", "inUnit": "", "inLabel": "", "steps": ["Lavar UN solo atado de rúcula", "Cortarlo y guardarlo en tupper", "El resto de los atados, envueltos en papel"], "stepsMode": "guia", "est": 20, "max": 0, "minQty": 0, "yMin": 0, "yMax": 0}, "p_crispy": {"active": false}, "p_panceta": {"days": [2, 3, 5], "unit": "", "inUnit": "u", "inLabel": "¿Cuántas piezas de panceta vas a cortar?", "steps": ["Cortar la panceta", "Guardarla cruda"], "stepsMode": "guia", "est": 20, "max": 20, "minQty": 0, "yMin": 0, "yMax": 0}, "p_provoleta": {"unit": "", "inUnit": "", "inLabel": "", "steps": ["Cortar una horma entera de provoleta"], "stepsMode": "guia", "est": 15, "max": 0, "minQty": 0, "yMin": 0, "yMax": 0}};
+const MIG5T={p_lechuga:{days:[2,5]},p_provoleta:{days:[5]},p_med90:{days:[2],unit:'',inUnit:'u',inLabel:'¿Cuántos medallones de 90 g vas a hacer?',max:0,minQty:0,yMin:0,yMax:0,est:30},p_med120:{days:[3,4,5],unit:'',inUnit:'u',inLabel:'¿Cuántos medallones de 120 g vas a hacer?',max:0,minQty:0,yMin:0,yMax:0,est:40}};
+const MIG5I={tomate:{unit:'u',max:0},lechuga:{unit:'u',max:15},rucula:{unit:'u',max:0},cebolla:{unit:'bolson',max:2}};
 function migrate(){
-  if(migrated||!S.isOwner||!S.cfg||(S.cfg.v||0)>=4)return;migrated=true;
-  const tasks=(S.cfg.tasks||[]).map(t=>{const n=Object.assign({},t,{photo:''},MIG4[t.id]||{});if(t.id==='p_alioli'&&!t.confirms)n.confirms=['¿Rotulaste las mamaderas?'];return n});
-  saveCfg({tasks,v:4});
+  if(migrated||!S.isOwner||!S.cfg||(S.cfg.v||0)>=5)return;migrated=true;
+  const tasks=(S.cfg.tasks||[]).map(t=>{const n=Object.assign({},t,{photo:''},MIG4[t.id]||{},MIG5T[t.id]||{});if(t.id==='p_alioli'&&!t.confirms)n.confirms=['¿Rotulaste las mamaderas?'];return n});
+  const items=(S.cfg.items||[]).map(i=>Object.assign({},i,MIG5I[i.id]||{}));
+  saveCfg({tasks,items,v:5});
 }
 function subCfg(){
   S.db.doc('config/main').onSnapshot(snap=>{S.cfg=snap.exists?snap.data():null;migrate();S.cfgLoaded=true;render()},e=>{S.cfgErr=e&&e.code||'error';S.cfgLoaded=true;render()});
@@ -239,23 +242,14 @@ function sidePanel(all){
 
 /* ---------- pantalla: tarea en curso ---------- */
 function viewTarea(r){
-  const steps=r.steps||[],sa=r.stepAt||[],paused=r.status==='pausada';
-  const guia=((cfgTask(r.taskId)||{}).stepsMode)==='guia';
-  const nd=guia?steps.length:sa.length;
-  const guiaHtml=`<div class="guia"><div class="gl">QUÉ HACER</div>${steps.map((s,i)=>`<div class="gi"><span class="n">${i+1}</span><div class="tx">${esc(s)}</div></div>`).join('')}</div>`;
-  const stepsHtml=guia?guiaHtml:steps.map((s,i)=>{
-    const done=i<nd,cur=i===nd&&!paused;
-    const dur=done?fmtClock(sa[i]-(i?sa[i-1]:r.startedAt)):'';
-    return `<div class="step ${done?'done':cur?'cur':'lock'}"><span class="n">${done?'✓':i+1}</span><div class="tx">${esc(s)}</div>${done?`<span class="du">${dur}</span>`:cur?`<button class="btn" data-act="step" data-i="${i}">HECHO</button>`:''}</div>`}).join('');
-  const canFin=!paused&&nd>=steps.length;
+  const paused=r.status==='pausada',canFin=!paused;
   const lastP=(r.pLog||[]).slice(-1)[0];
   return `<div class="tarea">
     <div class="thead"><div><div class="lbl">${paused?'EN PAUSA':'EN CURSO'}${r.station?' · '+esc(r.station.toUpperCase()):''}</div><h1>${esc(r.name)}</h1>
       <div class="chips" style="margin-top:8px">${r.est?`<span class="chip y">estimado ~${esc(r.est)} min</span>`:''}${r.qIn?`<span class="chip">cargaste: ${num(r.qIn)} ${esc(UNITS[r.inUnit||r.unit]||'')}</span>`:''}</div></div>
       <div style="text-align:right"><div class="tm big" data-tm="${esc(r.taskId)}">0:00</div>${paused?`<div class="est">PAUSADA${lastP?' · '+esc(lastP.r):''}</div>`:''}</div></div>
-    ${steps.length?(guia?stepsHtml:`<div class="steps">${stepsHtml}</div>`):'<div class="empty">Esta tarea no tiene pasos. Cuando termines, tocá TERMINAR.</div>'}
+    <div class="empty" style="margin:18px 0">${paused?'Tarea en pausa. Tocá SEGUIR para retomar el cronómetro.':'Cuando termines, tocá TERMINAR.'}</div>
     <div class="row" style="margin-top:6px">${paused?`<button class="btn big" data-act="resume" data-id="${esc(r.taskId)}">SEGUIR</button>`:`<button class="btn ghost" data-act="pause" data-id="${esc(r.taskId)}">PAUSAR</button>`}<button class="btn ghost" data-act="recfrom" data-id="${esc(r.taskId)}">LLEGÓ MERCADERÍA</button><button class="btn ok" data-act="finish" data-id="${esc(r.taskId)}" ${canFin?'':'disabled'}>TERMINAR</button></div>
-    ${!canFin&&!paused?`<p class="note" style="text-align:center">Marcá todos los pasos para poder terminar.</p>`:''}
     <button class="linkb" data-act="home" style="align-self:center">Ver el resto de las tareas</button>
   </div>`;
 }
@@ -489,7 +483,7 @@ function computeFlags(r,t,qty,photo,endAt){
   const qq=t.unit?qty:r.qIn;
   if(t.max&&qq>t.max)f.push('cant_alta');
   if(t.minQty&&qq>=0&&qq<t.minQty)f.push('cant_baja');
-  if(t.stepsMode==='guia'&&t.est>0&&endAt&&r.startedAt){const el=(endAt-r.startedAt-(r.pausedMs||0))/60000;if(el<t.est/3)f.push('cierre_rapido')}
+  if(t.est>0&&endAt&&r.startedAt){const el=(endAt-r.startedAt-(r.pausedMs||0))/60000;if(el<t.est/3)f.push('cierre_rapido')}
   let prev=r.startedAt;for(const x of (r.stepAt||[])){if(x-prev<6000){f.push('pasos_rapidos');break}prev=x}
   if(S.clk!=='srv')f.push('reloj_local');
   return f;
@@ -865,7 +859,6 @@ function mTedit(m){
   <label>Lo que sale se mide en…<select id="f_unit"><option value="">Nada</option>${Object.entries(UNITS).map(([k,v])=>`<option value="${k}" ${k===t.unit?'selected':''}>${v}</option>`).join('')}</select></label>
   <label>Orden<input id="f_order" inputmode="numeric" value="${esc(t.order||'')}"></label>
   <label style="grid-column:1/-1">Preguntas al terminar (una por línea; hay que confirmar cada una para cerrar la tarea)<textarea id="f_conf" rows="2" placeholder="Ej: ¿Rotulaste las mamaderas?">${esc((t.confirms||[]).join('\n'))}</textarea></label>
-  <label style="grid-column:1/-1">Pasos (uno por línea, se tildan en orden)<textarea id="f_steps" rows="5">${esc((t.steps||[]).join('\n'))}</textarea></label>
   <label style="grid-column:1/-1">Pregunta de cantidad al arrancar (vacío = no pregunta)<input id="f_inl" value="${esc(t.inLabel||'')}" placeholder="Ej: ¿Cuántos kg de tomate vas a cortar?"></label>
   <label>La cantidad de entrada está en…<select id="f_inu"><option value="">Igual que la salida</option>${Object.entries(UNITS).map(([k,v])=>`<option value="${k}" ${k===t.inUnit?'selected':''}>${v}</option>`).join('')}</select></label>
   <label>Rendimiento mínimo esperable (%)<input id="f_ymin" inputmode="numeric" value="${pc(t.yMin)}"></label>
@@ -873,7 +866,7 @@ function mTedit(m){
   <label>Kg que pesa cada unidad de salida<input id="f_outkg" inputmode="decimal" value="${esc(t.outKg||'')}" placeholder="Ej: 0,12 (medallón de 120 g)"></label>
   <label>Cantidad máxima razonable (alerta)<input id="f_max" inputmode="decimal" value="${esc(t.max||'')}"></label>
   <label>Cantidad mínima esperada (alerta)<input id="f_min" inputmode="decimal" value="${esc(t.minQty||'')}"></label>
-  <label>Pasos<select id="f_smode"><option value="tildar" ${t.stepsMode==='guia'?'':'selected'}>Tildar uno a uno</option><option value="guia" ${t.stepsMode==='guia'?'selected':''}>Solo guía (sin tildar)</option></select></label></div>
+</div>
   <div><div class="lbl" style="margin-bottom:8px">DÍAS EN QUE APARECE</div><div class="days">${DORDER.map(d=>`<button data-act="tday" data-d="${d}" class="${(t.days||[]).includes(d)?'on':''}">${DL[d]}</button>`).join('')}</div></div>
   <div class="row"><button class="btn ghost" data-act="mclose">CANCELAR</button><button class="btn" data-act="tsave">GUARDAR</button></div></div>`;
 }
@@ -888,8 +881,8 @@ function mIedit(m){
 const pnum=v=>{const x=parseFloat(String(v).replace(',','.'));return isNaN(x)?0:x};
 function readTedit(){
   const t=S.modal.t;t.name=$('#f_name').value.trim();t.turno=$('#f_turno').value;t.station=$('#f_station').value.trim();t.est=parseInt($('#f_est').value)||0;t.unit=$('#f_unit').value;t.order=parseInt($('#f_order').value)||0;
-  t.photo='';t.confirms=$('#f_conf').value.split('\n').map(x=>x.trim()).filter(Boolean);t.steps=$('#f_steps').value.split('\n').map(x=>x.trim()).filter(Boolean);t.inLabel=$('#f_inl').value.trim();t.inUnit=$('#f_inu').value;
-  t.yMin=pnum($('#f_ymin').value)/100;t.yMax=pnum($('#f_ymax').value)/100;t.outKg=pnum($('#f_outkg').value);t.max=pnum($('#f_max').value);t.minQty=pnum($('#f_min').value);t.stepsMode=$('#f_smode').value;
+  t.photo='';t.confirms=$('#f_conf').value.split('\n').map(x=>x.trim()).filter(Boolean);t.inLabel=$('#f_inl').value.trim();t.inUnit=$('#f_inu').value;
+  t.yMin=pnum($('#f_ymin').value)/100;t.yMax=pnum($('#f_ymax').value)/100;t.outKg=pnum($('#f_outkg').value);t.max=pnum($('#f_max').value);t.minQty=pnum($('#f_min').value);
 }
 function adminAct(a,d,b){
   const m=S.modal;
