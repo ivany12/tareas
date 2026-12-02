@@ -99,8 +99,14 @@ function subDay(){
     render();
   },e=>{S.sync='error';render()});
 }
+let migrated=false;
+function migrate(){
+  if(migrated||!S.isOwner||!S.cfg||(S.cfg.v||0)>=3)return;migrated=true;
+  const tasks=(S.cfg.tasks||[]).map(t=>{const n=Object.assign({},t,{photo:''});if(t.id==='p_alioli'&&!t.confirms)n.confirms=['¿Rotulaste las mamaderas?'];return n});
+  saveCfg({tasks,v:3});
+}
 function subCfg(){
-  S.db.doc('config/main').onSnapshot(snap=>{S.cfg=snap.exists?snap.data():null;S.cfgLoaded=true;render()},e=>{S.cfgErr=e&&e.code||'error';S.cfgLoaded=true;render()});
+  S.db.doc('config/main').onSnapshot(snap=>{S.cfg=snap.exists?snap.data():null;migrate();S.cfgLoaded=true;render()},e=>{S.cfgErr=e&&e.code||'error';S.cfgLoaded=true;render()});
 }
 
 /* ---------- tareas del día ---------- */
@@ -187,10 +193,14 @@ function viewHoy(){
   const quick=`<button class="btn big rec" data-act="rec">RECIBÍ MERCADERÍA</button>`;
   const sech=(l)=>`<div class="sech"><div class="sec">${l}</div><button class="tiny" data-act="extra">+ otra tarea</button></div>`;
   let main='';
+  const mineAct=active.some(i=>i.run&&S.me&&i.run.empId===S.me.id);
+  const nxt=(!mineAct&&pend.length)?pend[0]:null;
+  const pend2=nxt?pend.slice(1):pend;
+  if(nxt)main+=`<div class="next"><div class="nl">SIGUIENTE</div><div class="nn">${esc(nxt.name)}</div><div class="nmeta">${nxt.est?'~'+esc(nxt.est)+' min':''}${nxt.unit?' · '+esc(UNITS[nxt.unit]||nxt.unit):''}</div><button class="btn big" data-act="start" data-id="${esc(nxt.id)}">ARRANCAR</button></div>`;
   if(active.length)main+=`<div class="sec">EN CURSO</div><div class="grid">${active.map(card).join('')}</div>`;
-  main+=sech('LAS DE HOY');
-  if(pend.length)main+=`<div class="grid">${pend.map(card).join('')}</div>`;
-  else if(!active.length)main+=`<div class="empty" style="margin-top:6px"><span class="hv" style="font-size:34px;color:var(--ok)">${all.length?'¡TODO LISTO!':'HOY NO HAY TAREAS'}</span><br>${all.length?'No quedan tareas pendientes'+(S.turno==='all'?'':' en este turno')+'. Si querés seguir, tocá "+ otra tarea".':'No hay nada programado para este día. Si querés aprovechar, tocá "+ otra tarea".'}</div>`;
+  if(!pend.length||active.length)main+=sech('LAS DE HOY');else main+=`<div style="display:flex;justify-content:flex-end;margin:4px 0 -4px"><button class="tiny" data-act="extra">+ otra tarea</button></div>`;
+  if(pend2.length)main+=`<div class="sec">DESPUÉS</div><div class="grid">${pend2.map(card).join('')}</div>`;
+  else if(!active.length&&!nxt)main+=`<div class="empty" style="margin-top:6px"><span class="hv" style="font-size:34px;color:var(--ok)">${all.length?'¡TODO LISTO!':'HOY NO HAY TAREAS'}</span><br>${all.length?'No quedan tareas pendientes'+(S.turno==='all'?'':' en este turno')+'. Si querés seguir, tocá "+ otra tarea".':'No hay nada programado para este día. Si querés aprovechar, tocá "+ otra tarea".'}</div>`;
   if(done.length)main+=`<div class="sec">HECHAS</div><div class="grid">${done.map(card).join('')}</div>`;
   return `<div class="wrap"><main>${bar}${quick}${tabs}${main}</main><aside>${sidePanel(all)}</aside></div>`;
 }
@@ -273,7 +283,7 @@ function renderModal(){
   const el=$('#modal');const m=S.modal;
   if(!m){el.className='';el.innerHTML='';return}
   el.className='on';setTimeout(hydratePh,0);
-  const f={epin:mEpin,start:mStart,pausa:mPausa,finish:mFinish,result:mResult,skip:mSkip,extra:mExtra,rec:mRec,out:mOut,photo:mPhoto,pin:mPin,tdet:mTdet,tedit:mTedit,sedit:mSedit,pinset:mPinset,iedit:mIedit}[m.type];
+  const f={chk:mChk,epin:mEpin,start:mStart,pausa:mPausa,finish:mFinish,result:mResult,skip:mSkip,extra:mExtra,rec:mRec,out:mOut,photo:mPhoto,pin:mPin,tdet:mTdet,tedit:mTedit,sedit:mSedit,pinset:mPinset,iedit:mIedit}[m.type];
   el.innerHTML=f(m);
   const a=el.querySelector('[autofocus]');if(a&&m.focus)a.focus();
 }
@@ -302,12 +312,17 @@ function mFinish(m){
   const r=S.runs[m.id]||{},t=cfgTask(m.id)||{},unit=t.unit;
   return `<div class="sheet"><h2>${esc(r.name||'')}</h2>
   ${unit?`<div><div class="lbl" style="margin-bottom:8px">¿CUÁNTO SALIÓ? (${esc((UNITS[unit]||unit).toUpperCase())})</div><div class="row" style="align-items:center"><button class="btn ghost" style="flex:none;width:72px;font-size:34px" data-act="qstep" data-d="-1">−</button><input id="qty" inputmode="decimal" placeholder="0" value="${esc(m.qty)}" style="text-align:center;font-size:30px;font-weight:700"><button class="btn ghost" style="flex:none;width:72px;font-size:34px" data-act="qstep" data-d="1">+</button></div></div>`:''}
-  ${t.photo==='out'?photoBlock(m,true):''}
   <div><div class="lbl" style="margin-bottom:8px">¿CUÁNTO CREÉS QUE TARDASTE?</div>
   <div class="bignum"><button data-act="pstep" data-d="-5">−</button><div><b>${m.perceived==null?'–':m.perceived}</b><small>minutos</small></div><button data-act="pstep" data-d="5">+</button></div>
   <div class="chipsb" style="margin-top:10px">${PERC.map(c=>`<button class="chipb ${m.perceived===c?'on':''}" data-act="pset" data-v="${c}">${c}</button>`).join('')}</div></div>
   <div><div class="lbl" style="margin-bottom:8px">¿PASÓ ALGO? (OPCIONAL)</div><div class="chipsb">${(S.cfg.tags||[]).map(x=>`<button class="chipb t tb2 ${m.tags.includes(x)?'on':''}" data-act="tag" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div></div>
-  <div class="row"><button class="btn ghost" data-act="mclose">VOLVER</button><button class="btn ok" data-act="finok" ${m.perceived==null||m.photoBusy?'disabled':''}>LISTO ✓</button></div></div>`;
+  <div class="row"><button class="btn ghost" data-act="mclose">VOLVER</button><button class="btn ok" data-act="finok" ${m.perceived==null?'disabled':''}>LISTO ✓</button></div></div>`;
+}
+function mChk(m){
+  const t=cfgTask(m.pl.id)||{},qs=t.confirms||[];
+  return `<div class="sheet"><h2>ANTES DE CERRAR</h2><p class="q">Confirmá cada punto. Queda registrado a tu nombre.</p>
+  <div class="chkl">${qs.map((q,i)=>`<button class="chkb ${m.ok[i]?'on':''}" data-act="chkt" data-i="${i}"><span class="bx">${m.ok[i]?'✓':''}</span><span>${esc(q)}</span></button>`).join('')}</div>
+  <div class="row"><button class="btn ghost" data-act="mclose">VOLVER</button><button class="btn ok" data-act="chkok" ${qs.every((_,i)=>m.ok[i])?'':'disabled'}>SÍ, LISTO</button></div></div>`;
 }
 function mResult(m){
   const r=S.runs[m.id]||{},real=elapsed(r)/60000,perc=r.perceived;
@@ -319,8 +334,7 @@ function mResult(m){
   const quip=!r.est?'Anotado.':real<r.est*0.9?pick(['Más rápido que lo estimado. Sospechoso, pero lindo.','Volando. Que alguien le avise al reloj.']):real>r.est*1.1?pick(['Tardaste más. Pasa en las mejores familias.','Un poquito lenta. El tomate no se cortó solo.']):pick(['Clavado. Casi da miedo.','Justo en el estimado. Aburrido y perfecto.']);
   setTimeout(()=>confetti(),60);
   return `<div class="sheet"><div class="res"><div class="lbl">${esc(r.name||'')}</div><div class="big">${fmtDur(real)}</div><div class="quip">${esc(quip)}</div><div><span class="${cls}">${esc(pill)}</span></div><p class="est">${esc(vs)}</p><p class="note">Registrado a nombre de ${esc(r.empName||'')}. No se puede deshacer.</p></div>
-  ${nx?`<button class="btn" data-act="startnext" data-id="${esc(nx.id)}">SEGUIR CON: ${esc(nx.name.toUpperCase())}</button>`:''}
-  <button class="btn ${nx?'line':''}" data-act="mclose">${nx?'VOLVER A LA LISTA':'LISTO'}</button></div>`;
+  <button class="btn" data-act="mclose">${nx?'LISTO · VER LA SIGUIENTE':'LISTO'}</button></div>`;
 }
 function mSkip(m){
   const r=S.runs[m.id],t=cfgTask(m.id);
@@ -436,7 +450,6 @@ function startRun(id,qIn){
 function nextAfter(id){const a=dayItems().filter(i=>stOf(i)==='pendiente'&&i.id!==id&&!i.extra);return a[0]?a[0].id:null}
 function computeFlags(r,t,qty,photo){
   const f=[];
-  if(t.photo==='out'&&!photo)f.push('sin_foto');
   if(r.qIn>0&&qty>0&&t.yMax){const ratio=qty*(t.outKg||1)/r.qIn;if(ratio<(t.yMin||0))f.push('rend_bajo');if(ratio>t.yMax)f.push('rend_alto')}
   if(t.max&&qty>t.max)f.push('cant_alta');
   let prev=r.startedAt;for(const x of (r.stepAt||[])){if(x-prev<6000){f.push('pasos_rapidos');break}prev=x}
@@ -446,7 +459,7 @@ function computeFlags(r,t,qty,photo){
 function doFinish(p){
   const r=S.runs[p.id];if(!r)return;const t=cfgTask(p.id)||{};
   const flags=computeFlags(r,t,p.qty,p.photo);
-  patchRun(p.id,{status:'hecha',endedAt:p.openedAt,pauseAt:null,perceived:p.perceived,qty:isNaN(p.qty)?null:p.qty,tags:p.tags,photoOut:p.photo||'',flags,fin:T()});
+  patchRun(p.id,Object.assign({status:'hecha',endedAt:p.openedAt,pauseAt:null,perceived:p.perceived,qty:isNaN(p.qty)?null:p.qty,tags:p.tags,photoOut:p.photo||'',flags,fin:T()},p.checks&&p.checks.length?{checks:p.checks.map(q=>({q,at:T()}))}:{}));
   logEv('finish',{task:p.id,q:isNaN(p.qty)?0:p.qty});
   const nxt=nextAfter(p.id);S.cur=null;
   openModal({type:'result',id:p.id,nextId:nxt});
@@ -519,7 +532,10 @@ document.addEventListener('click',async ev=>{
       if(t.unit&&!(q>0)){toast('Poné cuánto salió');break}
       if(t.photo==='out'&&S.as&&!m.photo){toast('Falta la foto del resultado');break}
       const pl={id:m.id,openedAt:m.openedAt,perceived:m.perceived,qty:q,tags:m.tags,photo:m.photo};
+      if((t.confirms||[]).length){openModal({type:'chk',pl,ok:[]});break}
       openModal({type:'epin',empId:S.me.id,pin:'',then:'finish',payload:pl});break}
+    case 'chkt':{const i=+d.i;m.ok[i]=!m.ok[i];renderModal();break}
+    case 'chkok':{const t=cfgTask(m.pl.id)||{},qs=t.confirms||[];if(!qs.every((_,i)=>m.ok[i]))break;const pl=Object.assign({},m.pl,{checks:qs});openModal({type:'epin',empId:S.me.id,pin:'',then:'finish',payload:pl});break}
     case 'skip':openModal({type:'skip',id:d.id});break;
     case 'skipok':{const t=cfgTask(m.id);const id=m.id;closeModal();patchRun(id,Object.assign(baseRun(id,t),{status:'omitida',skipReason:d.v,empId:S.me.id,empName:S.me.name,flags:['omitida'],rev:''},stamp()));logEv('skip',{task:id,why:d.v});break}
     case 'extra':openModal({type:'extra'});break;
@@ -529,7 +545,7 @@ document.addEventListener('click',async ev=>{
     case 'recitem':{m.item=(S.cfg.items||[]).find(x=>x.id===d.id);m.step='qty';m.focus=true;renderModal();break}
     case 'recprov':m.prov=d.v;m.step='foto';if(!S.as)m.step='ok';renderModal();break;
     case 'recnext':{
-      if(m.step==='qty'){const q=parseFloat(String(m.qty).replace(',','.'));if(!(q>0)){toast('Poné cuánto recibiste');break}m.step=(S.cfg.proveedores||[]).length?'prov':'foto'}
+      if(m.step==='qty'){const q=parseFloat(String(m.qty).replace(',','.'));if(!(q>0)){toast('Poné cuánto recibiste');break}m.step=(S.cfg.proveedores||[]).length?'prov':(S.as?'foto':'ok')}
       else if(m.step==='foto')m.step='ok';
       renderModal();break}
     case 'recback':{m.step={qty:'item',prov:'qty',foto:'prov',ok:S.as?'foto':'prov'}[m.step]||'item';renderModal();break}
@@ -667,7 +683,7 @@ function vistaRecep(){
   if(!rc.length)return `<div class="empty">Todavía no hay recepciones registradas.</div>`;
   const tot={};rc.filter(r=>r.rev!=='anulada').forEach(r=>{const k=r.itemName+'|'+r.unit;const o=tot[k]||(tot[k]={n:r.itemName,u:r.unit,q:0,c:0});o.q+=r.qty||0;o.c++});
   return `<div class="tblw" style="margin-bottom:14px"><table><thead><tr><th>MERCADERÍA</th><th>TOTAL RECIBIDO</th><th>VECES</th></tr></thead><tbody>${Object.values(tot).sort((a,b)=>b.c-a.c).map(o=>`<tr><td class="nm">${esc(o.n)}</td><td>${num(o.q)} ${esc(UNITS[o.u]||o.u)}</td><td>${o.c}</td></tr>`).join('')}</tbody></table></div>
-  <div class="tblw"><table><thead><tr><th>FECHA</th><th>HORA</th><th>PERSONA</th><th>MERCADERÍA</th><th>CANTIDAD</th><th>PROVEEDOR</th><th>FOTO</th><th>ALERTAS</th></tr></thead><tbody>${rc.slice(0,80).map(r=>`<tr class="${r.rev==='anulada'?'dim':''}"><td>${esc(r.date)}</td><td>${r.at?hhmm(r.at):''}</td><td>${esc(r.empName||'')}</td><td class="nm">${esc(r.itemName)}</td><td>${num(r.qty||0)} ${esc(UNITS[r.unit]||r.unit)}</td><td>${esc(r.prov||'')}</td><td>${r.photo?`<img class="mth" data-ph="${esc(r.photo)}" data-act="ph" data-id="${esc(r.photo)}" alt="">`:'–'}</td><td style="white-space:normal;text-align:left">${(r.flags||[]).map(f=>`<span class="flag">${esc(FLAGS[f]||f)}</span>`).join('')}${r.rev==='anulada'?'<span class="flag">Anulada</span>':''}</td></tr>`).join('')}</tbody></table></div><p class="note" style="margin-top:10px">Para cruzar con Fudo: compará estos totales con las cargas de stock del mismo período.</p>`;
+  <div class="tblw"><table><thead><tr><th>FECHA</th><th>HORA</th><th>PERSONA</th><th>MERCADERÍA</th><th>CANTIDAD</th><th>PROVEEDOR</th><th>ALERTAS</th></tr></thead><tbody>${rc.slice(0,80).map(r=>`<tr class="${r.rev==='anulada'?'dim':''}"><td>${esc(r.date)}</td><td>${r.at?hhmm(r.at):''}</td><td>${esc(r.empName||'')}</td><td class="nm">${esc(r.itemName)}</td><td>${num(r.qty||0)} ${esc(UNITS[r.unit]||r.unit)}</td><td>${esc(r.prov||'')}</td><td style="white-space:normal;text-align:left">${(r.flags||[]).map(f=>`<span class="flag">${esc(FLAGS[f]||f)}</span>`).join('')}${r.rev==='anulada'?'<span class="flag">Anulada</span>':''}</td></tr>`).join('')}</tbody></table></div><p class="note" style="margin-top:10px">Para cruzar con Fudo: compará estos totales con las cargas de stock del mismo período.</p>`;
 }
 function segMs(segs){return segs.reduce((a,s)=>a+(s.o?s.o-s.i:0),0)}
 function vistaAsist(){
@@ -751,7 +767,7 @@ async function loadRev(silent){
     });
     recs.forEach(r=>{if(r.rev)return;if((r.flags||[]).length)items.push({grp:'recs',date:r.date,id:r.id,r,fl:r.flags,at:r.at||0})});
     items.sort((a,b)=>b.at-a.at);
-    const pool=runs.filter(r=>r.status==='hecha'&&!r.rev&&r.photoOut&&!(r.flags||[]).length);
+    const pool=runs.filter(r=>r.status==='hecha'&&!r.rev&&!(r.flags||[]).length);
     const random=pool.sort(()=>Math.random()-0.5).slice(0,4).map(r=>({grp:'runs',date:r.date,id:r.id,r,fl:[],at:r.endedAt||0}));
     S.rev={items,random};
   }catch(e){S.rev={err:e&&e.code||'error',items:[]}}
@@ -769,7 +785,7 @@ function viewRev(){
   if(!v||v.loading)return `<main><div class="empty">Cargando…</div></main>`;
   if(v.err)return `<main><div class="empty">No pude leer los datos (${esc(v.err)}).</div></main>`;
   return `<main style="padding-bottom:50px"><div class="sec">PARA REVISAR · ÚLTIMOS 14 DÍAS</div>${v.items.length?v.items.map(revCard).join(''):'<div class="empty">No hay nada marcado para revisar. Todo cerró bien.</div>'}
-  ${v.random&&v.random.length?`<div class="sec">CONTROL AL AZAR</div><p class="note" style="margin-bottom:10px">Tareas que no dispararon ninguna alerta. Mirá la foto y fijate si lo que cargaron coincide.</p>${v.random.map(revCard).join('')}`:''}</main>`;
+  ${v.random&&v.random.length?`<div class="sec">CONTROL AL AZAR</div><p class="note" style="margin-bottom:10px">Tareas que no dispararon ninguna alerta. Fijate si lo que cargaron (cantidades y tiempos) tiene sentido.</p>${v.random.map(revCard).join('')}`:''}</main>`;
 }
 
 /* ---------- ajustes ---------- */
@@ -801,7 +817,7 @@ function mTedit(m){
   <label>Estimado (minutos)<input id="f_est" inputmode="numeric" value="${esc(t.est||'')}"></label>
   <label>Lo que sale se mide en…<select id="f_unit"><option value="">Nada</option>${Object.entries(UNITS).map(([k,v])=>`<option value="${k}" ${k===t.unit?'selected':''}>${v}</option>`).join('')}</select></label>
   <label>Orden<input id="f_order" inputmode="numeric" value="${esc(t.order||'')}"></label>
-  <label>Foto del resultado<select id="f_photo"><option value="" ${t.photo?'':'selected'}>No</option><option value="out" ${t.photo==='out'?'selected':''}>Sí, obligatoria</option></select></label>
+  <label style="grid-column:1/-1">Preguntas al terminar (una por línea; hay que confirmar cada una para cerrar la tarea)<textarea id="f_conf" rows="2" placeholder="Ej: ¿Rotulaste las mamaderas?">${esc((t.confirms||[]).join('\n'))}</textarea></label>
   <label style="grid-column:1/-1">Pasos (uno por línea, se tildan en orden)<textarea id="f_steps" rows="5">${esc((t.steps||[]).join('\n'))}</textarea></label>
   <label style="grid-column:1/-1">Pregunta de cantidad al arrancar (vacío = no pregunta)<input id="f_inl" value="${esc(t.inLabel||'')}" placeholder="Ej: ¿Cuántos kg de tomate vas a cortar?"></label>
   <label>La cantidad de entrada está en…<select id="f_inu"><option value="">Igual que la salida</option>${Object.entries(UNITS).map(([k,v])=>`<option value="${k}" ${k===t.inUnit?'selected':''}>${v}</option>`).join('')}</select></label>
@@ -823,7 +839,7 @@ function mIedit(m){
 const pnum=v=>{const x=parseFloat(String(v).replace(',','.'));return isNaN(x)?0:x};
 function readTedit(){
   const t=S.modal.t;t.name=$('#f_name').value.trim();t.turno=$('#f_turno').value;t.station=$('#f_station').value.trim();t.est=parseInt($('#f_est').value)||0;t.unit=$('#f_unit').value;t.order=parseInt($('#f_order').value)||0;
-  t.photo=$('#f_photo').value;t.steps=$('#f_steps').value.split('\n').map(x=>x.trim()).filter(Boolean);t.inLabel=$('#f_inl').value.trim();t.inUnit=$('#f_inu').value;
+  t.photo='';t.confirms=$('#f_conf').value.split('\n').map(x=>x.trim()).filter(Boolean);t.steps=$('#f_steps').value.split('\n').map(x=>x.trim()).filter(Boolean);t.inLabel=$('#f_inl').value.trim();t.inUnit=$('#f_inu').value;
   t.yMin=pnum($('#f_ymin').value)/100;t.yMax=pnum($('#f_ymax').value)/100;t.outKg=pnum($('#f_outkg').value);t.max=pnum($('#f_max').value);
 }
 function adminAct(a,d,b){
@@ -878,7 +894,7 @@ function adminAct(a,d,b){
 async function start(){
   if(S.started)return;S.started=true;
   S.db=FB.makeDb();
-  S.as={upload:async(blob)=>{const d=await new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.onerror=rej;fr.readAsDataURL(blob)});const id='f'+T().toString(36)+Math.random().toString(36).slice(2,7);FB.putPhoto(id,d,S.email);return{id}}};
+  S.as=null;
   await Promise.race([calib(),new Promise(r=>setTimeout(r,2500))]);
   S.date=opDate();subCfg();subDay();pump();
   setTimeout(()=>{if(!S.cfg&&S.gate==='ok'){S.cfgLoaded=true;render()}},10000);

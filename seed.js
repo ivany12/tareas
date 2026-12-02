@@ -1,6 +1,6 @@
 // Configuración inicial: la carga el dueño una sola vez ("Crear Shivo's Tareas"). Después todo se edita desde Ajustes.
 window.TAREAS_SEED = {
- "v": 2,
+ "v": 3,
  "local": "SHIVO'S",
  "turnos": [
   {
@@ -98,7 +98,7 @@ window.TAREAS_SEED = {
     "Cortar los tomates",
     "Envasar al vacío"
    ],
-   "photo": "out",
+   "photo": "",
    "inLabel": "¿Cuántos kg de tomate vas a lavar y cortar? (pesados antes de lavar)",
    "inUnit": "",
    "yMin": 0.6,
@@ -126,7 +126,7 @@ window.TAREAS_SEED = {
     "Cortar en brunoise",
     "Envasar al vacío"
    ],
-   "photo": "out",
+   "photo": "",
    "inLabel": "¿Cuántos kg de cebolla vas a cortar? (pesados antes de pelar)",
    "inUnit": "",
    "yMin": 0.6,
@@ -155,7 +155,7 @@ window.TAREAS_SEED = {
     "Pasarlas a la batea",
     "Enfilmar la batea (lista para caramelizar en el turno)"
    ],
-   "photo": "out",
+   "photo": "",
    "inLabel": "¿Cuántos kg de cebolla vas a cortar? (medio bolsón)",
    "inUnit": "",
    "yMin": 0.6,
@@ -182,13 +182,16 @@ window.TAREAS_SEED = {
     "Preparar el alioli",
     "Llenar las mamaderas"
    ],
-   "photo": "out",
+   "photo": "",
    "inLabel": "",
    "inUnit": "",
    "yMin": 0,
    "yMax": 0,
    "outKg": 0,
-   "max": 80
+   "max": 80,
+   "confirms": [
+    "¿Rotulaste las mamaderas?"
+   ]
   },
   {
    "id": "p_salshivos",
@@ -209,7 +212,7 @@ window.TAREAS_SEED = {
     "Preparar la salsa Shivo's",
     "Llenar las mamaderas"
    ],
-   "photo": "out",
+   "photo": "",
    "inLabel": "",
    "inUnit": "",
    "yMin": 0,
@@ -237,7 +240,7 @@ window.TAREAS_SEED = {
     "Lavarla",
     "Envasarla (por ahora, como te indique Ivan)"
    ],
-   "photo": "out",
+   "photo": "",
    "inLabel": "¿Cuántos kg de lechuga vas a cortar? (pesados antes)",
    "inUnit": "",
    "yMin": 0.5,
@@ -264,7 +267,7 @@ window.TAREAS_SEED = {
     "Cortar la rúcula",
     "Lavarla"
    ],
-   "photo": "out",
+   "photo": "",
    "inLabel": "¿Cuántos kg de rúcula vas a cortar? (pesados antes)",
    "inUnit": "",
    "yMin": 0.6,
@@ -291,7 +294,7 @@ window.TAREAS_SEED = {
     "Preparar la cebolla",
     "Hacer la cebolla crispy"
    ],
-   "photo": "out",
+   "photo": "",
    "inLabel": "¿Cuántos kg de cebolla vas a usar?",
    "inUnit": "",
    "yMin": 0.15,
@@ -318,7 +321,7 @@ window.TAREAS_SEED = {
     "Cortar la panceta",
     "Guardarla cruda"
    ],
-   "photo": "out",
+   "photo": "",
    "inLabel": "¿Cuántos kg de panceta vas a cortar?",
    "inUnit": "",
    "yMin": 0.85,
@@ -344,7 +347,7 @@ window.TAREAS_SEED = {
    "steps": [
     "Cortar la provoleta"
    ],
-   "photo": "out",
+   "photo": "",
    "inLabel": "¿Cuántos kg de provoleta vas a cortar?",
    "inUnit": "",
    "yMin": 0.85,
@@ -372,7 +375,7 @@ window.TAREAS_SEED = {
     "Pesar cada medallón: 120 g",
     "Armar los medallones"
    ],
-   "photo": "out",
+   "photo": "",
    "inLabel": "¿Cuántos kg de carne vas a usar?",
    "inUnit": "kg",
    "yMin": 0.9,
@@ -400,7 +403,7 @@ window.TAREAS_SEED = {
     "Pesar cada medallón: 90 g",
     "Armar los medallones"
    ],
-   "photo": "out",
+   "photo": "",
    "inLabel": "¿Cuántos kg de carne vas a usar?",
    "inUnit": "kg",
    "yMin": 0.9,
@@ -420,7 +423,8 @@ window.TAREAS_SEED = {
     2,
     6
    ],
-   "active": false
+   "active": false,
+   "photo": ""
   },
   {
    "id": "t_recibir",
@@ -438,7 +442,8 @@ window.TAREAS_SEED = {
     6,
     0
    ],
-   "active": false
+   "active": false,
+   "photo": ""
   },
   {
    "id": "t_apertura",
@@ -456,7 +461,8 @@ window.TAREAS_SEED = {
     6,
     0
    ],
-   "active": false
+   "active": false,
+   "photo": ""
   },
   {
    "id": "t_mise",
@@ -474,7 +480,8 @@ window.TAREAS_SEED = {
     6,
     0
    ],
-   "active": false
+   "active": false,
+   "photo": ""
   },
   {
    "id": "t_salon",
@@ -492,7 +499,8 @@ window.TAREAS_SEED = {
     6,
     0
    ],
-   "active": false
+   "active": false,
+   "photo": ""
   },
   {
    "id": "t_pan",
@@ -510,7 +518,8 @@ window.TAREAS_SEED = {
     6,
     0
    ],
-   "active": false
+   "active": false,
+   "photo": ""
   },
   {
    "id": "t_cconteo",
@@ -528,7 +537,8 @@ window.TAREAS_SEED = {
     6,
     0
    ],
-   "active": false
+   "active": false,
+   "photo": ""
   },
   {
    "id": "t_mermas",
@@ -546,7 +556,8 @@ window.TAREAS_SEED = {
     6,
     0
    ],
-   "active": false
+   "active": false,
+   "photo": ""
   },
   {
    "id": "t_plancha",
@@ -564,7 +575,8 @@ window.TAREAS_SEED = {
     6,
     0
    ],
-   "active": false
+   "active": false,
+   "photo": ""
   },
   {
    "id": "t_freidoras",
@@ -578,7 +590,8 @@ window.TAREAS_SEED = {
     3,
     6
    ],
-   "active": false
+   "active": false,
+   "photo": ""
   },
   {
    "id": "t_campana",
@@ -591,7 +604,8 @@ window.TAREAS_SEED = {
    "days": [
     0
    ],
-   "active": false
+   "active": false,
+   "photo": ""
   },
   {
    "id": "t_csalon",
@@ -609,7 +623,8 @@ window.TAREAS_SEED = {
     6,
     0
    ],
-   "active": false
+   "active": false,
+   "photo": ""
   },
   {
    "id": "t_basura",
@@ -627,7 +642,8 @@ window.TAREAS_SEED = {
     6,
     0
    ],
-   "active": false
+   "active": false,
+   "photo": ""
   }
  ],
  "items": [
