@@ -45,7 +45,14 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
 .th{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .th h2{font:400 26px/1 HV,Impact,sans-serif;letter-spacing:.05em}
 .th .n{color:var(--mut);font-size:14px}
-.th .btn{margin-left:auto}
+.th .acts{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.shr{position:fixed;inset:0;background:#000b;display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
+.shr[hidden]{display:none}
+.shr .box{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;max-width:560px;width:100%;display:flex;flex-direction:column;gap:12px}
+.shr h3{font:400 28px/1 HV,Impact,sans-serif;letter-spacing:.05em}
+.shr p{color:var(--mut);font-size:14px}
+.shr input.lk{background:#0b0b0b;border:1px solid var(--line);border-radius:10px;color:var(--txt);padding:10px 12px;font:13px system-ui;width:100%}
+.shr .row{display:flex;gap:8px;flex-wrap:wrap}
 .drop{border:2px dashed #3a3a3a;border-radius:14px;padding:18px;text-align:center;color:var(--mut);font-size:15px}
 .drop.over{border-color:var(--y);color:var(--y);background:#1a1500}
 ul{list-style:none;padding:0;display:flex;flex-direction:column}
@@ -94,12 +101,19 @@ li input.si{background:#0b0b0b;border:1px solid var(--y);border-radius:8px;color
   </section>
 
   <section class="tracks">
-    <div class="th"><h2 id="vt">MAÑANA</h2><span class="n" id="vn"></span><button class="btn y sm" id="add">+ Agregar canciones</button><input type="file" id="file" accept="audio/*,.mp3,.m4a,.aac,.ogg,.opus,.wav,.flac" multiple hidden></div>
+    <div class="th"><h2 id="vt">MAÑANA</h2><span class="n" id="vn"></span><div class="acts"><button class="btn sm" id="share">↗ Compartir lista</button><button class="btn y sm" id="add">+ Agregar canciones</button></div><input type="file" id="file" accept="audio/*,.mp3,.m4a,.aac,.ogg,.opus,.wav,.flac" multiple hidden></div>
     <div class="drop" id="drop">Arrastrá acá las canciones (MP3, M4A, WAV, OGG) o usá el botón. Se guardan en esta computadora y suenan sin internet.</div>
     <ul id="ul"></ul>
   </section>
-  <p class="foot">Anotá la fuente y la licencia de cada tema (botón punteado) para tener el respaldo si alguna vez lo piden.</p>
+  <p class="foot">Anotá la fuente, la licencia y el link de cada tema (botón punteado): sirve de respaldo y es lo que ven los clientes cuando les compartís la lista.</p>
 </div>
+<div class="shr" id="shr" hidden><div class="box" role="dialog" aria-modal="true" aria-labelledby="shh">
+  <h3 id="shh">Compartir</h3>
+  <p id="shp"></p>
+  <input class="lk" id="shl" readonly aria-label="Link de la lista">
+  <div class="row"><button class="btn y sm" id="shc">Copiar link</button><button class="btn sm" id="shw">Enviar por WhatsApp</button><button class="btn sm" id="sht">Copiar como texto</button><button class="btn sm" id="shx" style="margin-left:auto">Cerrar</button></div>
+  <p>La lista muestra los nombres y la fuente de cada tema, no los archivos de audio (las licencias no permiten repartirlos).</p>
+</div></div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -157,7 +171,7 @@ function render() {
   const rows = data[view].map((t, i) =>
     '<li data-id="' + t.id + '" class="' + (curId === t.id && playing === view ? 'cur' : '') + '"><span class="ix">' + (curId === t.id && playing === view ? '♪' : i + 1) + '</span>' +
     '<div class="nm" data-play="' + t.id + '"><b>' + esc(t.name) + '</b><small>' + esc(t.file) + ' · ' + (t.size / 1048576).toFixed(1) + ' MB</small></div>' +
-    '<button class="src' + (t.src ? ' has' : '') + '" data-src="' + t.id + '" title="Fuente y licencia">' + (t.src ? esc(t.src) : '+ fuente / licencia') + '</button>' +
+    '<button class="src' + (t.src ? ' has' : '') + '" data-src="' + t.id + '" title="Fuente, licencia y link">' + (t.src ? esc(t.src) : '+ fuente / link') + '</button>' +
     '<button class="x" data-del="' + t.id + '" title="Quitar" aria-label="Quitar">✕</button></li>').join('');
   $('#ul').innerHTML = rows || '<li class="empty" style="justify-content:center;border:0">Todavía no hay canciones en esta lista.</li>';
   renderNow();
@@ -257,11 +271,34 @@ $('#ul').addEventListener('click', async e => {
   const s = e.target.closest('[data-src]');
   if (s) {
     const id = +s.dataset.src, t = data[view].find(x => x.id === id); if (!t) return;
-    const inp = document.createElement('input'); inp.className = 'si'; inp.value = t.src || ''; inp.placeholder = 'Ej: Pixabay · Licencia Pixabay · Autor'; s.replaceWith(inp); inp.focus();
+    const inp = document.createElement('input'); inp.className = 'si'; inp.value = t.src || ''; inp.placeholder = 'Autor · Pixabay · pegá el link del tema'; s.replaceWith(inp); inp.focus();
     const done = async () => { t.src = inp.value.trim().slice(0, 140); await store('readwrite', st => st.put(t)); render(); };
     inp.onblur = done; inp.onkeydown = ev => { if (ev.key === 'Enter') inp.blur(); if (ev.key === 'Escape') { inp.value = t.src || ''; inp.blur(); } };
   }
 });
+
+/* ── compartir la lista: un link con los nombres y las fuentes (sin los archivos de audio) ── */
+const b64u = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 8192) s += String.fromCharCode.apply(null, u8.subarray(i, i + 8192)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+async function packList(list) {
+  const raw = new TextEncoder().encode(JSON.stringify({ v: 1, n: LISTS[list], t: data[list].map(t => [t.name, t.src || '']) }));
+  if ('CompressionStream' in window) { const cs = new CompressionStream('deflate-raw'), w = cs.writable.getWriter(); w.write(raw); w.close(); return 'z' + b64u(new Uint8Array(await new Response(cs.readable).arrayBuffer())); }
+  return 'p' + b64u(raw);
+}
+const listText = list => "Música de Shivo's · " + LISTS[list] + '\n' + data[list].map((t, i) => (i + 1) + '. ' + t.name + (t.src ? ' — ' + t.src : '')).join('\n');
+async function copy(text, ok) { try { await navigator.clipboard.writeText(text); toast(ok); } catch { const i = $('#shl'); i.value = text; i.select(); toast('Seleccioné el texto: copialo con Ctrl+C'); } }
+$('#share').onclick = async () => {
+  if (!data[view].length) return toast('Esa lista no tiene canciones todavía');
+  const link = new URL('lista.html', location.href).href + '#' + await packList(view);
+  $('#shh').textContent = 'Compartir ' + LISTS[view];
+  $('#shp').textContent = data[view].length + (data[view].length === 1 ? ' tema' : ' temas') + '. Cualquiera con este link ve la lista y puede ir a escuchar cada tema en su fuente.';
+  $('#shl').value = link; $('#shr').hidden = false;
+  $('#shc').onclick = () => copy(link, 'Link copiado');
+  $('#shw').onclick = () => window.open('https://wa.me/?text=' + encodeURIComponent("Esta es la música de Shivo's (" + LISTS[view].toLowerCase() + '): ' + link), '_blank', 'noopener');
+  $('#sht').onclick = () => copy(listText(view), 'Lista copiada como texto');
+};
+$('#shx').onclick = () => { $('#shr').hidden = true; };
+$('#shr').addEventListener('click', e => { if (e.target.id === 'shr') $('#shr').hidden = true; });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') $('#shr').hidden = true; });
 
 /* ── agregar canciones ── */
 async function addFiles(files) {
